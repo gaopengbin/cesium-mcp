@@ -1,16 +1,5 @@
 > **使用统计默认开启。** Runtime／Dev 会在启动时告知，浏览器集成会在控制台告知。Node 设置 `CESIUM_TELEMETRY_DISABLED=1`，浏览器初始化前设置 `globalThis.CESIUM_MCP_TELEMETRY_DISABLED=true` 即可关闭。[收集字段、接收地址与关闭方法](https://gaopengbin.github.io/cesium-mcp/zh-CN/guide/telemetry.html)。
 
-> [!IMPORTANT]
-> ## 📣 作者正在求职 · 北京
->
-> **AI 应用开发 · Agent 应用开发 · AI 产品全栈**
->
-> 我是高鹏彬，有约 6 年软件开发经验。如果你们团队正在招人，欢迎联系，也感谢帮忙内推或转发！
->
-> ### [📄 查看简历 PDF](https://laogao.xyz/platform-api/public/resume/gaopengbin-ai-20260906.pdf)　·　[✉️ 联系我](mailto:1804287165@qq.com)
->
-> [查看我的项目与个人介绍 →](https://github.com/gaopengbin) · 邮箱：**1804287165@qq.com**
-
 > [!TIP]
 > **📣 谁在使用 Cesium MCP？ / Built with Cesium MCP?**
 >
