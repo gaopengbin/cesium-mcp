@@ -1,5 +1,7 @@
 # cesium-mcp-runtime
 
+1.148.1 adds BIM property discovery and revision comparisons, vector sublayers, circle filters, splat shaders and 3D Tiles 2.0.
+
 **Usage statistics are on by default**, with a startup notice on stderr. Set `CESIUM_TELEMETRY_DISABLED=1`, `DO_NOT_TRACK=1`, or pass `--no-telemetry` to disable. [Collected fields and privacy](https://gaopengbin.github.io/cesium-mcp/guide/telemetry.html).
 
 **English** | [中文](README.zh-CN.md)
@@ -28,7 +30,7 @@ For a real local MCP Apps preview, run `npm run app:preview -w packages/cesium-m
 
 Enable the `tiles` toolset with `CESIUM_TOOLSETS=view,entity,layer,interaction,tiles` or `enable_toolset`. Use `loadVectorTiles` for MVT `/{z}/{x}/{y}` URLs or vector 3D Tiles, click a feature and read `getSelectedTileFeature`, then update its managed layer using `updateLayerStyle` with `tileStyle.color` and `tileStyle.lineWidth`. Read back `getLayerSchema.metadata.tileStyle` to verify the applied expressions.
 
-Vector rendering and clamping require CesiumJS 1.147. Clamped line/polygon picking uses an experimental bounded adapter. For external data in an MCP Apps panel, configure exact allowed origins with `CESIUM_MAP_DATA_ORIGINS`. See the [vector tiles guide](https://gaopengbin.github.io/cesium-mcp/guide/vector-tiles) for source formats, styling and limits.
+Vector rendering and clamping require CesiumJS 1.148.1. Clamped picking uses native hits first, with a bounded compatibility fallback. For external data in an MCP Apps panel, configure exact allowed origins with `CESIUM_MAP_DATA_ORIGINS`. See the [vector tiles guide](https://gaopengbin.github.io/cesium-mcp/guide/vector-tiles) for source formats, styling and limits.
 
 ## Architecture
 
@@ -80,7 +82,7 @@ Environment variable alternative:
 MCP_TRANSPORT=http MCP_HTTP_PORT=3000 npx -y cesium-mcp-runtime
 ```
 
-In HTTP mode, all 62 Cesium command tools are enabled by default (no dynamic toolset discovery needed).
+In HTTP mode, all 88 Cesium command tools are enabled by default (no dynamic toolset discovery needed).
 
 ## MCP Client Configuration
 
@@ -161,9 +163,9 @@ In `.cursor/mcp.json`:
 }
 ```
 
-## MCP Tools (62 command tools + 2 discovery meta-tools)
+## MCP Tools (88 command tools + 2 discovery meta-tools)
 
-Tools are organized into **12 toolsets**. By default, 4 core toolsets are enabled (30 tools). Additional toolsets can be activated via environment variable or dynamically by the AI agent at runtime. Shared titles, behavior annotations, localized descriptions, defaults, input validation, advertised output schemas, and structured results are generated from the canonical JSON Schemas in `cesium-mcp-contracts`. Tool calls also retain text `content` for older clients.
+Tools are organized into **14 toolsets**. By default, 4 core toolsets are enabled (31 tools). Additional toolsets can be activated via environment variable or dynamically by the AI agent at runtime. Shared titles, behavior annotations, localized descriptions, defaults, input validation, advertised output schemas, and structured results are generated from the canonical JSON Schemas in `cesium-mcp-contracts`. Tool calls also retain text `content` for older clients.
 
 ### Toolsets Overview
 
@@ -171,12 +173,14 @@ Tools are organized into **12 toolsets**. By default, 4 core toolsets are enable
 |---------|-------|---------|-------------|
 | `view` | 8 | Yes | Camera view controls + viewpoint bookmarks + scene export |
 | `entity` | 10 | Yes | Core entity operations + batch, query & property inspection |
-| `layer` | 9 | Yes | Layer management (GeoJSON, schema, style, basemap) |
+| `layer` | 10 | Yes | Layer management (GeoJSON, schema, style, basemap) |
 | `interaction` | 3 | Yes | Screenshot, highlight & measurement |
 | `camera` | 4 | — | Advanced camera controls (orbit, lookAt) |
 | `entity-ext` | 7 | — | Extended entity types (box, cylinder, wall, etc.) |
 | `animation` | 8 | — | Animation system (waypoints, clock, tracking, lighting) |
-| `tiles` | 7 | — | 3D Tiles, Gaussian Splats, terrain, imagery services, CZML & KML |
+| `tiles` | 11 | — | 3D Tiles, Gaussian Splats, terrain, imagery services, CZML & KML |
+| `bim` | 16 | — | Properties, quantities, revisions and change reports |
+| `geometry` | 5 | — | Batch edits, snapping and clipping |
 | `trajectory` | 1 | — | Trajectory playback |
 | `heatmap` | 1 | — | Heatmap visualization |
 | `scene` | 3 | — | Scene options, post-processing & Runtime-only Ion credentials |
@@ -200,9 +204,9 @@ Tools are organized into **12 toolsets**. By default, 4 core toolsets are enable
 
 | `CESIUM_TOOLSETS` value | Result |
 |-------------------------|--------|
-| *(not set)* | Default 4 toolsets (30 tools + 2 meta-tools) |
+| *(not set)* | Default 4 toolsets (31 tools + 2 meta-tools) |
 | `view,entity,camera,animation` | Only specified toolsets + 2 meta-tools |
-| `all` | All 62 command tools, no meta-tools |
+| `all` | All 88 command tools, no meta-tools |
 
 ### Dynamic Discovery (meta-tools)
 
@@ -395,7 +399,8 @@ curl -X POST http://localhost:9100/push \
 
 | Channel | Runtime | Bridge | MCP protocol | Cesium |
 |---------|---------|--------|--------------|--------|
-| `latest` | 1.147.1+ (1.147.x) | matching aligned release | `2025-11-25` + `2026-07-28` | `~1.147.0` |
+| 1.148.x | 1.148.1+ (1.148.x) | matching aligned release | `2025-11-25` + `2026-07-28` | `~1.148.1` |
+| 1.147.x | 1.147.1+ (1.147.x) | matching aligned release | `2025-11-25` + `2026-07-28` | `~1.147.0` |
 | historical 2.0.0 | 2.0.0 | 2.0.0 | `2025-11-25` + `2026-07-28` | `~1.147.0` |
 | historical 1.148.0 | 1.148.0 | 1.148.0 | `2025-11-25` + `2026-07-28` | `~1.145.0` |
 

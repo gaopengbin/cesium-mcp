@@ -52,7 +52,7 @@ export function pickDrapedVectorFeature(scene: Cesium.Scene, position: Cesium.Ca
     if (!tileset.show || ![Cesium.HeightReference.CLAMP_TO_GROUND, onTiles ? Cesium.HeightReference.CLAMP_TO_3D_TILE : Cesium.HeightReference.CLAMP_TO_TERRAIN].includes(target)) continue
     for (const tile of (tileset as any)._selectedTiles ?? []) {
       for (const { collection, primitive, feature } of loadedVectorPrimitives(tile.content)) {
-        if (!primitive.show || !primitive.getPositions) continue
+        if (!primitive.show || !primitive.getPositions || feature.featureLayer?.show === false || tile.content?._collectionFeatureLayers?.get(collection)?.show === false) continue
         const Material = collection._getMaterialClass()
         const material = primitive.getMaterial(new Material())
         if (material.color?.alpha === 0) continue

@@ -1,5 +1,7 @@
 # cesium-mcp-bridge
 
+1.148.1 支持 BIM 属性发现、版本差异、矢量子图层、圆点过滤、高斯泼溅着色和 3D Tiles 2.0。
+
 **使用统计默认开启**，浏览器控制台会输出告知。创建 `CesiumBridge` 时传入 `{ telemetry: false }`，或提前设置 `globalThis.CESIUM_MCP_TELEMETRY_DISABLED=true` 关闭。[收集范围与隐私说明](https://gaopengbin.github.io/cesium-mcp/zh-CN/guide/telemetry.html)。
 
 [English](README.md) | **中文**
@@ -25,7 +27,7 @@ AI 智能体 --> SSE / MCP / WebSocket --> cesium-mcp-bridge --> Cesium Viewer
 npm install cesium-mcp-bridge cesium
 ```
 
-> `cesium` 是 peer 依赖（兼容 `~1.147.0`）。
+> `cesium` 是 peer 依赖（兼容 `~1.148.1`）。
 
 ## 快速开始
 
@@ -201,6 +203,7 @@ import type {
 
 | cesium-mcp-bridge | Cesium |
 |-------------------|--------|
+| 1.148.1+（1.148.x） | ~1.148.1（Node >=22.17.0） |
 | 1.147.1+（1.147.x） | ~1.147.0（Node >=22.17.0） |
 | 2.0.0（历史编号） | ~1.147.0 |
 | 1.145.x | ~1.143.0 / ~1.145.0 |

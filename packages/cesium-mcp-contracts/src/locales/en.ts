@@ -4,6 +4,15 @@
  */
 
 export const toolDescriptions: Record<string, string> = {
+  getBimPropertyIndexStatus: 'Check whether ion has indexed the BIM properties',
+  listBimProperties: 'Discover indexed BIM property keys and types with cursor pagination',
+  listBimPropertyValues: 'List distinct typed BIM property values using the exact key and type from listBimProperties',
+  listBimRevisions: 'List related ion BIM tileset revisions, newest first',
+  listBimChanges: 'Read one page of an existing ion change report. Repeat filter with nextPage as page',
+  visualizeBimChanges: 'Highlight the complete ion report. Supply the matching pair of loaded revisions. Deleted on previous, inserted and updated on latest. Restore each with clearBimSelection',
+  listFeatureLayers: 'List discovered MVT source layers, 3D Tiles groups or named GeoJSON feature layers. Recheck after MVT tiles stream',
+  setFeatureLayerVisibility: 'Show or hide a feature sublayer by unique name or zero-based index. Parent visibility stays independent',
+  setGaussianSplatShader: 'Style a loaded splat with a preset custom shader. Classification requires feature ID 0. Use original to reset',
   loadVectorTiles: 'Load vector 3D Tiles or bounded MVT sources',
   getSelectedTileFeature: 'Read clicked vector tile attributes and layerId; use updateLayerStyle with tileStyle',
   // — view
@@ -99,6 +108,17 @@ export const toolDescriptions: Record<string, string> = {
 }
 
 const bimParameters = {
+  includeProperties: 'Up to 20 exact keys to include per element',
+  propertyKey: 'Verbatim indexed property key',
+  type: 'Value type from listBimProperties',
+  page: 'One-based page',
+  limit: 'Maximum revisions per page',
+  reportAssetId: 'Completed change report ID, separate from both tileset IDs',
+  previousLayerId: 'Earlier model layer ID',
+  latestLayerId: 'Later model layer ID',
+  insertedColor: 'Inserted color, default lime',
+  updatedColor: 'Updated color, default yellow',
+  deletedColor: 'Deleted color, default red',
   'layerId': 'Managed ion 3D Tiles layer ID',
   'filter': 'Official ion JSON filter with verbatim property keys',
   'top': 'Elements per page (1–1000)',
@@ -149,6 +169,21 @@ export const paramDescriptions: Record<string, Record<string, string>> = {
   measureSnappedDistance: geometryParameters,
   setClippingPolygons: geometryParameters,
   queryBimElements: bimParameters,
+  listBimProperties: bimParameters,
+  getBimPropertyIndexStatus: bimParameters,
+  listBimPropertyValues: bimParameters,
+  listBimRevisions: bimParameters,
+  listBimChanges: { ...bimParameters, filter: 'Inserted, Updated, Deleted' },
+  visualizeBimChanges: bimParameters,
+  listFeatureLayers: { layerId: 'Parent layer ID' },
+  setFeatureLayerVisibility: {
+    layerId: 'Parent layer ID', name: 'Unique sublayer name',
+    index: 'Zero-based index instead of name', visible: 'Show sublayer',
+  },
+  setGaussianSplatShader: {
+    layerId: 'Gaussian splat layer', mode: 'original, height, tint, classification',
+    color: 'Tint CSS color', strength: 'Mix factor 0–1', interval: 'Height cycle in meters',
+  },
   getBimElement: bimParameters,
   aggregateBimElements: bimParameters,
   focusBimElements: bimParameters,
@@ -156,6 +191,7 @@ export const paramDescriptions: Record<string, Record<string, string>> = {
   filterBimElements: bimParameters,
   clearBimSelection: bimParameters,
   loadVectorTiles: {
+    vectorGeoJson: 'Render GeoJSON tile polygons as filled vectors',
     source: 'Source format: tileset or mvt',
     id: 'Layer ID', name: 'Layer name', url: 'Tileset URL or MVT {z}/{x}/{y} URL',
     ionAssetId: 'Cesium ion asset ID', minZoom: 'Minimum zoom', maxZoom: 'Maximum zoom',
@@ -266,6 +302,7 @@ export const paramDescriptions: Record<string, Record<string, string>> = {
     flyTo: 'Automatically frame the layer (default true); use false when controlling the camera separately',
   },
   addGeoJsonPrimitive: {
+    featureLayerName: 'Name for a native GeoJSON feature layer',
     flyTo: 'Fly to the loaded geometry (default true)',
     blendOption: 'Native opaque/translucent buffer blending mode',
     pickMetadata: 'Additional pick metadata set before first render; locked afterwards',
@@ -293,6 +330,7 @@ export const paramDescriptions: Record<string, Record<string, string>> = {
     labelStyle: 'Label style (font, fillColor, outlineColor, outlineWidth, scale, etc.)',
     layerStyle: 'Entity layer style (color, opacity, strokeWidth, pointSize; GeoJSON thematic styles choropleth/category/randomColor/gradient are mutually exclusive)',
     imageryStyle: 'Imagery visual style (alpha, brightness, contrast, hue, saturation, gamma); use setLayerVisibility for show/hide',
+    circleStyle: 'GeoJSON primitive points. Set radius, color, outlineColor, outlineWidth. Filter a numeric property with minimum or maximum. Use aboveColor at or above threshold. Set reset to restore.',
     primitiveStyle: 'GeoJSON Primitive material style (color, opacity, outlineColor, outlineWidth, pointSize, lineWidth); use setLayerVisibility for show/hide',
     tileStyle: 'Required style branch for vector 3D Tiles and MVT: e.g. {color: "color(\'#ff8800\')", lineWidth: 7}. Supports expressions, color conditions, show, pointSize and meta. Preserves unspecified fields.',
   },
@@ -514,6 +552,8 @@ export const paramDescriptions: Record<string, Record<string, string>> = {
     fxaa: 'Enable FXAA anti-aliasing',
   },
   load3dTiles: {
+    voxel: 'Load a voxel tileset by URL using Cesium3DTilesVoxelProvider',
+    vectorGeoJson: 'Render GeoJSON tile polygons as filled vectors',
     id: 'Layer ID',
     name: 'Layer name',
     url: 'tileset.json URL',
@@ -525,6 +565,7 @@ export const paramDescriptions: Record<string, Record<string, string>> = {
     tileStyle: 'Initial Cesium3DTileStyle expressions',
   },
   load3dGaussianSplat: {
+    ionAssetId: 'ion asset ID or URL', flyTo: 'Fly to splat', position: 'ENU origin [longitude,latitude,height]',
     id: 'Layer ID',
     name: 'Layer name',
     url: 'Gaussian Splat tileset.json URL',

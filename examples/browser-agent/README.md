@@ -24,7 +24,7 @@ The reusable core is `cesium-mcp-bridge`'s command dispatcher (`bridge.execute()
 
 ## WebMCP (Chrome 149+ Origin Trial)
 
-When `document.modelContext` is available, the demo uses `registerCesiumWebMcp(..., { toolsets: 'all' })` to register all 61 browser-safe contracts across 12 toolsets. Registration happens before CesiumJS and the bridge runtime load, so WebMCP scanners and browser agents can discover the tools without waiting for 3D rendering. The adapter is Cesium-free; tools initialize the live viewer lazily when an operation needs it. The built-in chat independently routes each request to a relevant toolset bundle.
+When `document.modelContext` is available, the demo uses `registerCesiumWebMcp(..., { toolsets: 'all' })` to register all 87 browser-safe contracts across 14 toolsets. Registration happens before CesiumJS and the bridge runtime load, so WebMCP scanners and browser agents can discover the tools without waiting for 3D rendering. The adapter is Cesium-free; tools initialize the live viewer lazily when an operation needs it. The built-in chat independently routes each request to a relevant toolset bundle.
 
 The registered surface includes structured result schemas, bounded geographic coordinates, typed GeoJSON FeatureCollections, and explicit label and layer style objects from `cesium-mcp-contracts`, so the built-in agent and WebMCP surface do not maintain separate schemas.
 
@@ -36,16 +36,16 @@ To test it:
 
 1. Enable `chrome://flags/#enable-webmcp-testing` for local development. Enable `chrome://flags/#devtools-webmcp-support` to use the DevTools Application panel.
 2. Serve this example over HTTPS or localhost.
-3. Open the page and confirm the status reads **WebMCP ready — 61 page tools registered**.
+3. Open the page and confirm the status reads **WebMCP ready — 90 page tools registered**.
 4. Inspect and execute the tools with the Model Context Tool Inspector or DevTools → Application → WebMCP.
 
 Unsupported browsers simply skip registration and continue using the built-in function-calling agent.
 
 ## Tool Surfaces
 
-The WebMCP surface exposes 61 tools in the `view`, `entity`, `layer`, `camera`, `entity-ext`, `animation`, `scene`, `tiles`, `interaction`, `trajectory`, `heatmap`, and `geolocation` toolsets. `setIonToken` is intentionally application-owned and is not exposed to page agents.
+The WebMCP surface exposes 87 tools in the `view`, `entity`, `layer`, `camera`, `entity-ext`, `animation`, `scene`, `tiles`, `interaction`, `trajectory`, `heatmap`, `bim`, `geometry`, and `geolocation` toolsets. `setIonToken` is intentionally application-owned and is not exposed to page agents.
 
-The built-in chat defaults to automatic routing. It matches English and Chinese intent to task bundles, preserves multiple primary intents before adding supporting toolsets, and never sends more than 20 tools, for example:
+The built-in chat defaults to automatic routing. It matches English and Chinese intent to task bundles, preserves multiple primary intents before adding supporting toolsets, and never sends more than 23 commands plus 3 resource tools, for example:
 
 | Request | Routed toolsets | Tools sent |
 |---------|-----------------|------------|
@@ -54,9 +54,9 @@ The built-in chat defaults to automatic routing. It matches English and Chinese 
 | Create time-dynamic entities | `animation`, `entity`, `geolocation` | 19 |
 | Add markers, models, or shapes | `entity`, `view`, `geolocation` | 19 |
 
-The selector above the prompt also offers the 15-tool core set, each individual toolset, and an advanced all-61 mode. WebMCP registration always remains all 61 regardless of this chat selection.
+The selector above the prompt also offers the 15-tool core set, each individual toolset, and an advanced all-87 mode. WebMCP registration always remains all 87 plus 3 resource tools regardless of this chat selection.
 
-Run `npm run test:routing` from the repository root to execute the deterministic routing baseline. Its 30 bilingual scenarios cover all 12 toolsets, including multi-intent requests, and report scenario pass rate, required-tool recall, average tools sent, and maximum tools sent. This measures whether the needed tools reach the model; provider-specific tool-choice quality remains a separate model evaluation.
+Run `npm run test:routing` from the repository root to execute the deterministic routing baseline. Its bilingual scenarios cover all 14 toolsets, including multi-intent requests, and report scenario pass rate, required-tool recall, average tools sent, and maximum tools sent. This measures whether the needed tools reach the model; provider-specific tool-choice quality remains a separate model evaluation.
 
 Run `npm run eval:model-tools` for a no-network preflight of the executable model scenarios. Real-provider runs require `--live` and are separately scored for required-tool recall, schema-valid arguments, unexpected calls, multi-turn completion, and token usage. The harness supports the hosted Workers AI demo, DeepSeek, and generic OpenAI-compatible chat-completions endpoints; see the [model evaluation guide](../../docs/guide/model-tool-evaluation.md).
 

@@ -1,4 +1,4 @@
-import * as Cesium4 from 'cesium';
+import * as Cesium6 from 'cesium';
 import { createUsageTelemetry, measureUsageCall } from 'cesium-mcp-telemetry';
 import { validateCesiumToolInput, validateCesiumToolOutput } from 'cesium-mcp-contracts';
 import h337 from 'heatmap.js';
@@ -6,46 +6,46 @@ import h337 from 'heatmap.js';
 // src/bridge.ts
 function parseColor(input) {
   if (typeof input === "string") {
-    return Cesium4.Color.fromCssColorString(input);
+    return Cesium6.Color.fromCssColorString(input);
   }
-  return new Cesium4.Color(input.red, input.green, input.blue, input.alpha ?? 1);
+  return new Cesium6.Color(input.red, input.green, input.blue, input.alpha ?? 1);
 }
 function resolveMaterial(input) {
-  if (!input) return Cesium4.Color.WHITE;
+  if (!input) return Cesium6.Color.WHITE;
   if (typeof input === "string" || "red" in input) return parseColor(input);
   const spec = input;
   switch (spec.type) {
     case "color":
-      return spec.color ? parseColor(spec.color) : Cesium4.Color.WHITE;
+      return spec.color ? parseColor(spec.color) : Cesium6.Color.WHITE;
     case "image":
-      return new Cesium4.ImageMaterialProperty({ image: spec.image });
+      return new Cesium6.ImageMaterialProperty({ image: spec.image });
     case "checkerboard":
-      return new Cesium4.CheckerboardMaterialProperty({
+      return new Cesium6.CheckerboardMaterialProperty({
         evenColor: spec.evenColor ? parseColor(spec.evenColor) : void 0,
         oddColor: spec.oddColor ? parseColor(spec.oddColor) : void 0
       });
     case "stripe":
-      return new Cesium4.StripeMaterialProperty({
-        orientation: spec.orientation === "vertical" ? Cesium4.StripeOrientation.VERTICAL : Cesium4.StripeOrientation.HORIZONTAL,
+      return new Cesium6.StripeMaterialProperty({
+        orientation: spec.orientation === "vertical" ? Cesium6.StripeOrientation.VERTICAL : Cesium6.StripeOrientation.HORIZONTAL,
         evenColor: spec.evenColor ? parseColor(spec.evenColor) : void 0,
         oddColor: spec.oddColor ? parseColor(spec.oddColor) : void 0
       });
     case "grid":
-      return new Cesium4.GridMaterialProperty({
+      return new Cesium6.GridMaterialProperty({
         color: spec.color ? parseColor(spec.color) : void 0,
         cellAlpha: spec.cellAlpha
       });
     default:
-      return Cesium4.Color.WHITE;
+      return Cesium6.Color.WHITE;
   }
 }
 function resolveOrientation(position, orientation) {
-  const hpr = Cesium4.HeadingPitchRoll.fromDegrees(
+  const hpr = Cesium6.HeadingPitchRoll.fromDegrees(
     orientation.heading,
     orientation.pitch,
     orientation.roll
   );
-  return Cesium4.Transforms.headingPitchRollQuaternion(position, hpr);
+  return Cesium6.Transforms.headingPitchRollQuaternion(position, hpr);
 }
 function validateCoordinate(longitude, latitude, height) {
   if (longitude < -180 || longitude > 180) {
@@ -61,7 +61,7 @@ function validateCoordinate(longitude, latitude, height) {
 
 // src/commands/view.ts
 function _heightToRange(height, pitchDeg) {
-  const absSin = Math.abs(Math.sin(Cesium4.Math.toRadians(pitchDeg)));
+  const absSin = Math.abs(Math.sin(Cesium6.Math.toRadians(pitchDeg)));
   return absSin > 0.05 ? height / absSin : height * 10;
 }
 var activeFlights = /* @__PURE__ */ new WeakMap();
@@ -111,14 +111,14 @@ function flyTo(viewer, params, signal) {
     duration = 2
   } = params;
   validateCoordinate(longitude, latitude, height);
-  const target = Cesium4.Cartesian3.fromDegrees(longitude, latitude, 0);
+  const target = Cesium6.Cartesian3.fromDegrees(longitude, latitude, 0);
   const range = _heightToRange(height, pitch);
   return cameraFlight(viewer, duration, (done) => {
-    viewer.camera.flyToBoundingSphere(new Cesium4.BoundingSphere(target, 0), {
+    viewer.camera.flyToBoundingSphere(new Cesium6.BoundingSphere(target, 0), {
       duration,
-      offset: new Cesium4.HeadingPitchRange(
-        Cesium4.Math.toRadians(heading),
-        Cesium4.Math.toRadians(pitch),
+      offset: new Cesium6.HeadingPitchRange(
+        Cesium6.Math.toRadians(heading),
+        Cesium6.Math.toRadians(pitch),
         range
       ),
       complete: done,
@@ -129,23 +129,23 @@ function flyTo(viewer, params, signal) {
 function setView(viewer, params) {
   const { longitude, latitude, height = 5e4, heading = 0, pitch = -45, roll } = params;
   validateCoordinate(longitude, latitude, height);
-  const target = Cesium4.Cartesian3.fromDegrees(longitude, latitude, 0);
+  const target = Cesium6.Cartesian3.fromDegrees(longitude, latitude, 0);
   const range = _heightToRange(height, pitch);
   viewer.camera.lookAt(
     target,
-    new Cesium4.HeadingPitchRange(
-      Cesium4.Math.toRadians(heading),
-      Cesium4.Math.toRadians(pitch),
+    new Cesium6.HeadingPitchRange(
+      Cesium6.Math.toRadians(heading),
+      Cesium6.Math.toRadians(pitch),
       range
     )
   );
-  viewer.camera.lookAtTransform(Cesium4.Matrix4.IDENTITY);
+  viewer.camera.lookAtTransform(Cesium6.Matrix4.IDENTITY);
   if (roll !== void 0) {
     viewer.camera.setView({
       orientation: {
         heading: viewer.camera.heading,
         pitch: viewer.camera.pitch,
-        roll: Cesium4.Math.toRadians(roll)
+        roll: Cesium6.Math.toRadians(roll)
       }
     });
   }
@@ -153,12 +153,12 @@ function setView(viewer, params) {
 function getView(viewer) {
   const carto = viewer.camera.positionCartographic;
   return {
-    longitude: Cesium4.Math.toDegrees(carto.longitude),
-    latitude: Cesium4.Math.toDegrees(carto.latitude),
+    longitude: Cesium6.Math.toDegrees(carto.longitude),
+    latitude: Cesium6.Math.toDegrees(carto.latitude),
     height: carto.height,
-    heading: Cesium4.Math.toDegrees(viewer.camera.heading),
-    pitch: Cesium4.Math.toDegrees(viewer.camera.pitch),
-    roll: Cesium4.Math.toDegrees(viewer.camera.roll)
+    heading: Cesium6.Math.toDegrees(viewer.camera.heading),
+    pitch: Cesium6.Math.toDegrees(viewer.camera.pitch),
+    roll: Cesium6.Math.toDegrees(viewer.camera.roll)
   };
 }
 function zoomToExtent(viewer, params, signal) {
@@ -166,7 +166,7 @@ function zoomToExtent(viewer, params, signal) {
   const [west, south, east, north] = bbox;
   return cameraFlight(viewer, duration, (done) => {
     viewer.camera.flyTo({
-      destination: Cesium4.Rectangle.fromDegrees(west, south, east, north),
+      destination: Cesium6.Rectangle.fromDegrees(west, south, east, north),
       duration,
       complete: done,
       cancel: done
@@ -318,7 +318,7 @@ function* loadedVectorPrimitives(content) {
 function segmentDistance(a, b) {
   const dx = b[0] - a[0];
   const dy = b[1] - a[1];
-  const t = Cesium4.Math.clamp(-(a[0] * dx + a[1] * dy) / (dx * dx + dy * dy || 1), 0, 1);
+  const t = Cesium6.Math.clamp(-(a[0] * dx + a[1] * dy) / (dx * dx + dy * dy || 1), 0, 1);
   return Math.hypot(a[0] + t * dx, a[1] + t * dy);
 }
 function insideRing(points) {
@@ -334,21 +334,21 @@ function pickDrapedVectorFeature(scene, position, tilesets, surfacePick) {
   if (!scene.pickPositionSupported) return void 0;
   const world = scene.pickPosition(position);
   if (!world) return void 0;
-  const hit = Cesium4.Cartographic.fromCartesian(world);
-  const metresPerPixel = scene.camera.getPixelSize(new Cesium4.BoundingSphere(world, 1), scene.canvas.clientWidth, scene.canvas.clientHeight);
+  const hit = Cesium6.Cartographic.fromCartesian(world);
+  const metresPerPixel = scene.camera.getPixelSize(new Cesium6.BoundingSphere(world, 1), scene.canvas.clientWidth, scene.canvas.clientHeight);
   if (!Number.isFinite(metresPerPixel) || metresPerPixel <= 0) return void 0;
-  const onTiles = !!surfacePick?.tileset || !!surfacePick?.content?.tileset || surfacePick?.primitive instanceof Cesium4.Model || surfacePick?.primitive instanceof Cesium4.Cesium3DTileset;
+  const onTiles = !!surfacePick?.tileset || !!surfacePick?.content?.tileset || surfacePick?.primitive instanceof Cesium6.Model || surfacePick?.primitive instanceof Cesium6.Cesium3DTileset;
   let nearest;
   let nearestDistance = Infinity;
   let vertices = 0;
-  const point = new Cesium4.Cartesian3();
-  const transformed = new Cesium4.Cartesian3();
+  const point = new Cesium6.Cartesian3();
+  const transformed = new Cesium6.Cartesian3();
   for (const tileset of tilesets) {
-    const target = tileset.heightReference ?? Cesium4.HeightReference.NONE;
-    if (!tileset.show || ![Cesium4.HeightReference.CLAMP_TO_GROUND, onTiles ? Cesium4.HeightReference.CLAMP_TO_3D_TILE : Cesium4.HeightReference.CLAMP_TO_TERRAIN].includes(target)) continue;
+    const target = tileset.heightReference ?? Cesium6.HeightReference.NONE;
+    if (!tileset.show || ![Cesium6.HeightReference.CLAMP_TO_GROUND, onTiles ? Cesium6.HeightReference.CLAMP_TO_3D_TILE : Cesium6.HeightReference.CLAMP_TO_TERRAIN].includes(target)) continue;
     for (const tile of tileset._selectedTiles ?? []) {
       for (const { collection, primitive, feature } of loadedVectorPrimitives(tile.content)) {
-        if (!primitive.show || !primitive.getPositions) continue;
+        if (!primitive.show || !primitive.getPositions || feature.featureLayer?.show === false || tile.content?._collectionFeatureLayers?.get(collection)?.show === false) continue;
         const Material = collection._getMaterialClass();
         const material = primitive.getMaterial(new Material());
         if (material.color?.alpha === 0) continue;
@@ -359,13 +359,13 @@ function pickDrapedVectorFeature(scene, position, tilesets, surfacePick) {
             point.x = positions[i];
             point.y = positions[i + 1];
             point.z = positions[i + 2];
-            Cesium4.Matrix4.multiplyByPoint(collection.modelMatrix, point, transformed);
-            const geo = Cesium4.Cartographic.fromCartesian(transformed);
-            const circumference = Cesium4.Math.TWO_PI * Math.cos(hit.latitude) * Cesium4.Ellipsoid.WGS84.maximumRadius;
-            let x = Cesium4.Math.negativePiToPi(geo.longitude - hit.longitude) * Math.cos(hit.latitude) * Cesium4.Ellipsoid.WGS84.maximumRadius;
+            Cesium6.Matrix4.multiplyByPoint(collection.modelMatrix, point, transformed);
+            const geo = Cesium6.Cartographic.fromCartesian(transformed);
+            const circumference = Cesium6.Math.TWO_PI * Math.cos(hit.latitude) * Cesium6.Ellipsoid.WGS84.maximumRadius;
+            let x = Cesium6.Math.negativePiToPi(geo.longitude - hit.longitude) * Math.cos(hit.latitude) * Cesium6.Ellipsoid.WGS84.maximumRadius;
             const previous = points.at(-1)?.[0];
             if (previous !== void 0 && circumference > 0) x += Math.round((previous - x) / circumference) * circumference;
-            points.push([x, (geo.latitude - hit.latitude) * Cesium4.Ellipsoid.WGS84.maximumRadius]);
+            points.push([x, (geo.latitude - hit.latitude) * Cesium6.Ellipsoid.WGS84.maximumRadius]);
           }
           return points;
         };
@@ -391,6 +391,122 @@ function pickDrapedVectorFeature(scene, position, tilesets, surfacePick) {
     }
   }
   return nearest;
+}
+function createSplatShader(tileset, params) {
+  const { mode, interval = 10, strength = 1 } = params;
+  if (mode === "original") return void 0;
+  if (!["height", "tint", "classification"].includes(mode)) throw new Error("Unknown splat shader mode");
+  if (!Number.isFinite(interval) || interval < 0.01 || interval > 1e5 || !Number.isFinite(strength) || strength < 0 || strength > 1) throw new Error("Invalid shader interval or strength");
+  const color = Cesium6.Color.fromCssColorString(params.color ?? "#00bbff");
+  if (!color) throw new Error("Invalid splat tint");
+  const height = mode === "height" ? Cesium6.Cartographic.fromCartesian(tileset.boundingSphere.center)?.height : 0;
+  if (!Number.isFinite(height)) throw new Error("Place the splat at geographic coordinates first");
+  const sources = {
+    tint: "vec3 target = u_tint;",
+    height: `
+      vec3 local = (czm_inverseModelView * vec4(fsInput.attributes.positionEC, 1.0)).xyz;
+      float t = (local.z + u_referenceHeight) / u_interval;
+      vec3 target = 0.5 + 0.5 * cos(6.2831853 * (t + vec3(0.0, 0.33, 0.67)));`,
+    classification: `
+      float code = float(fsInput.attributes.featureId_0);
+      vec3 target = code == 0.0 ? material.diffuse : 0.5 + 0.5 * cos(code * 2.4 + vec3(0.0, 2.0, 4.0));`
+  };
+  return new Cesium6.CustomShader({
+    uniforms: {
+      u_strength: { type: Cesium6.UniformType.FLOAT, value: strength },
+      u_referenceHeight: { type: Cesium6.UniformType.FLOAT, value: height },
+      u_interval: { type: Cesium6.UniformType.FLOAT, value: interval },
+      u_tint: { type: Cesium6.UniformType.VEC3, value: new Cesium6.Cartesian3(color.red, color.green, color.blue) }
+    },
+    fragmentShaderText: `
+      void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material) {
+        ${sources[mode]}
+        material.diffuse = mix(material.diffuse, target, u_strength);
+      }`
+  });
+}
+function releaseSplatShader(refs) {
+  if (!refs.shader) return;
+  if (refs.tileset?.customShader === refs.shader) refs.tileset.customShader = refs.originalShader;
+  refs.shader.destroy();
+  refs.shader = void 0;
+  refs.originalShader = void 0;
+}
+function worldPosition(position) {
+  if (!Array.isArray(position) || !Number.isFinite(position[0]) || Math.abs(position[0]) > 180 || !Number.isFinite(position[1]) || Math.abs(position[1]) > 90 || !Number.isFinite(position[2] ?? 0)) throw new Error("Invalid geographic position");
+  return Cesium6.Cartesian3.fromDegrees(position[0], position[1], position[2] ?? 0);
+}
+function geographicPosition(position) {
+  const geo = Cesium6.Cartographic.fromCartesian(position);
+  if (!geo || !Number.isFinite(geo.height)) throw new Error("Invalid snapped position");
+  return [Cesium6.Math.toDegrees(geo.longitude), Cesium6.Math.toDegrees(geo.latitude), geo.height];
+}
+var blendModes = { opaque: Cesium6.BlendOption.OPAQUE, translucent: Cesium6.BlendOption.TRANSLUCENT };
+function updateVectorCollection(viewer, manager, params) {
+  const source = manager.getCesiumRefs(params.layerId)?.primitive;
+  if (!source || !(source instanceof Cesium6.GeoJsonPrimitive)) throw new Error("Batch edits require an owned GeoJSON primitive layer, not streamed server tiles");
+  const collection = source[params.collection];
+  if (!collection) throw new Error(`Layer has no ${params.collection} collection`);
+  const offset = params.primitiveOffset ?? 0;
+  const count = params.primitiveCount ?? collection.primitiveCount - offset;
+  if (!Number.isSafeInteger(offset) || !Number.isSafeInteger(count) || offset < 0 || count < 1 || offset + count > collection.primitiveCount) throw new Error("Invalid vector primitive range");
+  if (params.blendOption !== void 0 && !(params.blendOption in blendModes)) throw new Error("Invalid vector blend mode");
+  let positions;
+  if (params.positions) {
+    const constructors = { points: Cesium6.BufferPoint, polylines: Cesium6.BufferPolyline, polygons: Cesium6.BufferPolygon };
+    const view = new constructors[params.collection]();
+    let vertices = 0;
+    for (let i = offset; i < offset + count; i++) vertices += collection.get(i, view).vertexCount ?? 1;
+    if (params.positions.length !== vertices) throw new Error(`Vertex count must remain ${vertices}; topology cannot change in a batch position update`);
+    const inverse = Cesium6.Matrix4.inverse(collection.modelMatrix, new Cesium6.Matrix4());
+    positions = new Float64Array(params.positions.flatMap((position) => {
+      const local = Cesium6.Matrix4.multiplyByPoint(inverse, worldPosition(position), new Cesium6.Cartesian3());
+      return [local.x, local.y, local.z];
+    }));
+  }
+  if (positions) collection.setPositions(positions, offset, count);
+  if (params.blendOption !== void 0) collection.blendOption = blendModes[params.blendOption];
+  viewer.scene.requestRender();
+  return { layerId: params.layerId, collection: params.collection, updatedPrimitives: positions ? count : 0, primitiveOffset: offset, blendOption: params.blendOption ?? (collection.blendOption === Cesium6.BlendOption.OPAQUE ? "opaque" : "translucent") };
+}
+function setTilesetOptions(viewer, manager, params) {
+  const tileset = manager.getCesiumRefs(params.layerId)?.tileset;
+  if (!tileset) throw new Error("Managed 3D Tiles layer not found");
+  for (const key of ["cacheBytes", "maximumCacheOverflowBytes", "maximumScreenSpaceError"]) {
+    if (params[key] !== void 0 && (!Number.isFinite(params[key]) || params[key] < 0)) throw new Error(`Invalid ${key}`);
+  }
+  if (params.vectorBlendOption !== void 0 && !(params.vectorBlendOption in blendModes)) throw new Error("Invalid vector blend mode");
+  for (const key of ["cacheBytes", "maximumCacheOverflowBytes", "maximumScreenSpaceError"]) if (params[key] !== void 0) tileset[key] = params[key];
+  if (params.vectorBlendOption !== void 0) tileset.vectorBlendOption = blendModes[params.vectorBlendOption];
+  if (params.pointCloudBackFaceCulling !== void 0) tileset.pointCloudShading.backFaceCulling = params.pointCloudBackFaceCulling;
+  if (params.dynamicEnvironmentMapEnabled !== void 0) tileset.environmentMapManager.enabled = params.dynamicEnvironmentMapEnabled;
+  viewer.scene.requestRender();
+  return { layerId: params.layerId, cacheBytes: tileset.cacheBytes, maximumCacheOverflowBytes: tileset.maximumCacheOverflowBytes, maximumScreenSpaceError: tileset.maximumScreenSpaceError, vectorBlendOption: tileset.vectorBlendOption === Cesium6.BlendOption.OPAQUE ? "opaque" : "translucent" };
+}
+function snap(viewer, params) {
+  const canvas = viewer.scene.canvas;
+  if (params.x < 0 || params.y < 0 || params.x >= canvas.clientWidth || params.y >= canvas.clientHeight) throw new Error("Snap pixel is outside the canvas (CSS pixels)");
+  return viewer.scene.snap(new Cesium6.Cartesian2(params.x, params.y), { width: params.width ?? 25 });
+}
+function snapToGeometry(viewer, params) {
+  const hit = snap(viewer, params);
+  if (!hit) return { snapped: false };
+  return { snapped: true, isEdge: hit.isEdge, position: geographicPosition(hit.position), ...hit.surfacePosition ? { surfacePosition: geographicPosition(hit.surfacePosition) } : {} };
+}
+function measureSnappedDistance(viewer, params) {
+  const hits = params.points.map(([x, y]) => snap(viewer, { x, y, width: params.width }));
+  if (!hits[0] || !hits[1]) throw new Error("Both measurement points must snap to actual geometry; no approximate distance was produced");
+  return { value: Cesium6.Cartesian3.distance(hits[0].position, hits[1].position), unit: "m", method: "3d-straight-line", positions: hits.map((hit) => geographicPosition(hit.position)), snapped: true };
+}
+function setClippingPolygons(viewer, manager, params) {
+  const target = params.layerId ? manager.getCesiumRefs(params.layerId)?.tileset : viewer.scene.globe;
+  if (!target) throw new Error("Clipping target not found");
+  if (!params.clear && !params.polygons?.length) throw new Error("Provide clipping polygons or clear=true");
+  if (!params.clear && !Cesium6.ClippingPolygonCollection.isSupported(viewer.scene)) throw new Error("Clipping polygons require WebGL 2");
+  const polygons = params.clear ? void 0 : new Cesium6.ClippingPolygonCollection({ enabled: params.enabled ?? true, inverse: params.inverse ?? false, polygons: params.polygons.map((polygon) => new Cesium6.ClippingPolygon({ positions: polygon.positions.map(worldPosition), holes: polygon.holes?.map((ring) => ring.map(worldPosition)) })) });
+  target.clippingPolygons = polygons;
+  viewer.scene.requestRender();
+  return { target: params.layerId ?? "globe", polygons: polygons?.length ?? 0, cleared: !!params.clear, inverse: polygons?.inverse ?? false };
 }
 
 // src/commands/layer.ts
@@ -423,7 +539,7 @@ var LayerManager = class {
   }
   pickTileFeature(position) {
     const picked = this._viewer.scene.pick(position);
-    if (picked?.id instanceof Cesium4.Entity) return picked;
+    if (picked?.id instanceof Cesium6.Entity || picked?.getPropertyIds || picked?.parentPrimitive) return picked;
     const tilesets = [...this._cesiumRefs.values()].flatMap((refs) => refs.tileset ? [refs.tileset] : []);
     return pickDrapedVectorFeature(this._viewer.scene, position, tilesets, picked) ?? picked;
   }
@@ -433,7 +549,7 @@ var LayerManager = class {
   /** Reapply expressions after surface tiles are rebuilt for a resized viewport. */
   refreshVectorStyles() {
     for (const [layerId, refs] of this._cesiumRefs) {
-      if (refs.tileset?.style && [Cesium4.HeightReference.CLAMP_TO_GROUND, Cesium4.HeightReference.CLAMP_TO_TERRAIN, Cesium4.HeightReference.CLAMP_TO_3D_TILE].includes(refs.tileset.heightReference ?? Cesium4.HeightReference.NONE)) {
+      if (refs.tileset?.style && [Cesium6.HeightReference.CLAMP_TO_GROUND, Cesium6.HeightReference.CLAMP_TO_TERRAIN, Cesium6.HeightReference.CLAMP_TO_3D_TILE].includes(refs.tileset.heightReference ?? Cesium6.HeightReference.NONE)) {
         this.updateLayerStyle({ layerId, tileStyle: {} });
       }
     }
@@ -450,6 +566,11 @@ var LayerManager = class {
   /** Release Bridge-owned bookkeeping without removing application scene content. */
   dispose() {
     for (const refs of this._cesiumRefs.values()) {
+      if (refs.circles && !this._viewer.isDestroyed?.()) {
+        this._viewer.scene.primitives.remove(refs.circles);
+        if (refs.primitive?.points) refs.primitive.points.show = true;
+      }
+      releaseSplatShader(refs);
       refs.bimRevision = (refs.bimRevision ?? 0) + 1;
       refs.bimFocusRevision = (refs.bimFocusRevision ?? 0) + 1;
       if (refs.bimSelectionStyle && refs.tileset?.style === refs.bimSelectionStyle) refs.tileset.style = refs.bimBaseStyle;
@@ -471,7 +592,7 @@ var LayerManager = class {
     const opacity = style?.opacity ?? 0.6;
     const pointSize = style?.pointSize ?? 10;
     const cesiumColor = parseColor(color).withAlpha(opacity);
-    const ds = await awaitOperation(Cesium4.GeoJsonDataSource.load(url ?? data, {
+    const ds = await awaitOperation(Cesium6.GeoJsonDataSource.load(url ?? data, {
       stroke: cesiumColor,
       fill: cesiumColor.withAlpha(opacity * 0.4),
       strokeWidth: 3,
@@ -489,34 +610,34 @@ var LayerManager = class {
     const labelField = params.labelField;
     const ls = params.labelStyle;
     const labelFont = ls?.font ?? "12px sans-serif";
-    const labelFillColor = ls?.fillColor ? parseColor(ls.fillColor) : Cesium4.Color.WHITE;
-    const labelOutlineColor = ls?.outlineColor ? parseColor(ls.outlineColor) : Cesium4.Color.BLACK;
+    const labelFillColor = ls?.fillColor ? parseColor(ls.fillColor) : Cesium6.Color.WHITE;
+    const labelOutlineColor = ls?.outlineColor ? parseColor(ls.outlineColor) : Cesium6.Color.BLACK;
     const labelOutlineWidth = ls?.outlineWidth ?? 2;
-    const labelOffset = ls?.pixelOffset ? new Cesium4.Cartesian2(ls.pixelOffset[0], ls.pixelOffset[1]) : new Cesium4.Cartesian2(0, -pointSize - 4);
+    const labelOffset = ls?.pixelOffset ? new Cesium6.Cartesian2(ls.pixelOffset[0], ls.pixelOffset[1]) : new Cesium6.Cartesian2(0, -pointSize - 4);
     for (let i = 0; i < entities.length; i++) {
       const e = entities[i];
       if (e.billboard) {
-        e.billboard.image = new Cesium4.ConstantProperty(circleImage);
-        e.billboard.color = new Cesium4.ConstantProperty(cesiumColor);
-        e.billboard.width = new Cesium4.ConstantProperty(pointSize * 2);
-        e.billboard.height = new Cesium4.ConstantProperty(pointSize * 2);
-        e.billboard.heightReference = new Cesium4.ConstantProperty(Cesium4.HeightReference.CLAMP_TO_GROUND);
-        e.billboard.disableDepthTestDistance = new Cesium4.ConstantProperty(Number.POSITIVE_INFINITY);
+        e.billboard.image = new Cesium6.ConstantProperty(circleImage);
+        e.billboard.color = new Cesium6.ConstantProperty(cesiumColor);
+        e.billboard.width = new Cesium6.ConstantProperty(pointSize * 2);
+        e.billboard.height = new Cesium6.ConstantProperty(pointSize * 2);
+        e.billboard.heightReference = new Cesium6.ConstantProperty(Cesium6.HeightReference.CLAMP_TO_GROUND);
+        e.billboard.disableDepthTestDistance = new Cesium6.ConstantProperty(Number.POSITIVE_INFINITY);
       }
       if (labelField && e.properties && e.position) {
-        const val = e.properties[labelField]?.getValue(Cesium4.JulianDate.now());
+        const val = e.properties[labelField]?.getValue(Cesium6.JulianDate.now());
         if (val != null && val !== "") {
-          e.label = new Cesium4.LabelGraphics({
+          e.label = new Cesium6.LabelGraphics({
             text: String(val),
             font: labelFont,
             fillColor: labelFillColor,
             outlineColor: labelOutlineColor,
             outlineWidth: labelOutlineWidth,
-            style: Cesium4.LabelStyle.FILL_AND_OUTLINE,
+            style: Cesium6.LabelStyle.FILL_AND_OUTLINE,
             pixelOffset: labelOffset,
             scale: ls?.scale ?? 1,
-            verticalOrigin: Cesium4.VerticalOrigin.BOTTOM,
-            heightReference: Cesium4.HeightReference.CLAMP_TO_GROUND,
+            verticalOrigin: Cesium6.VerticalOrigin.BOTTOM,
+            heightReference: Cesium6.HeightReference.CLAMP_TO_GROUND,
             disableDepthTestDistance: Number.POSITIVE_INFINITY
           });
         }
@@ -526,7 +647,7 @@ var LayerManager = class {
     for (let i = 0; i < entities.length; i++) {
       const e = entities[i];
       if (e.polygon) {
-        const hierarchy = e.polygon.hierarchy?.getValue(Cesium4.JulianDate.now());
+        const hierarchy = e.polygon.hierarchy?.getValue(Cesium6.JulianDate.now());
         if (hierarchy?.positions) {
           const outlines = [];
           const positions = [...hierarchy.positions, hierarchy.positions[0]];
@@ -597,20 +718,27 @@ var LayerManager = class {
     const opts = {};
     if (allowPicking !== void 0) opts.allowPicking = allowPicking;
     if (show !== void 0) opts.show = show;
-    if (params.blendOption) opts.blendOption = params.blendOption === "opaque" ? Cesium4.BlendOption.OPAQUE : Cesium4.BlendOption.TRANSLUCENT;
-    const GeoJsonPrimitive3 = Cesium4.GeoJsonPrimitive;
+    if (params.blendOption) opts.blendOption = params.blendOption === "opaque" ? Cesium6.BlendOption.OPAQUE : Cesium6.BlendOption.TRANSLUCENT;
+    const GeoJsonPrimitive3 = Cesium6.GeoJsonPrimitive;
     if (!GeoJsonPrimitive3) {
       throw new Error("GeoJsonPrimitive is not available in this CesiumJS version");
     }
     let primitive;
-    if (url) {
+    let geoJsonProvider;
+    if (params.featureLayerName !== void 0) {
+      if (!params.featureLayerName.trim()) throw new Error("Expected a non-empty feature layer name");
+      if (typeof GeoJsonPrimitive3.fromProvider !== "function") throw new Error("GeoJSON feature layer rendering requires CesiumJS 1.148.1");
+      const options = { name: params.featureLayerName };
+      geoJsonProvider = url ? await awaitOperation(Cesium6.GeoJsonFeatureLayerProvider.fromUrl(url, options), signal) : Cesium6.GeoJsonFeatureLayerProvider.fromGeoJson(data, options);
+      primitive = GeoJsonPrimitive3.fromProvider(geoJsonProvider, opts);
+    } else if (url) {
       primitive = await awaitOperation(GeoJsonPrimitive3.fromUrl(url, opts), signal, discardResource);
     } else {
       primitive = GeoJsonPrimitive3.fromGeoJson(data, opts);
     }
     checkOperation(signal, primitive);
     if (params.pickMetadata) {
-      for (const [name2, Primitive] of [["points", Cesium4.BufferPoint], ["polylines", Cesium4.BufferPolyline], ["polygons", Cesium4.BufferPolygon]]) {
+      for (const [name2, Primitive] of [["points", Cesium6.BufferPoint], ["polylines", Cesium6.BufferPolyline], ["polygons", Cesium6.BufferPolygon]]) {
         const collection = primitive[name2];
         if (!collection) continue;
         for (let i = 0; i < collection.primitiveCount; i++) {
@@ -630,7 +758,7 @@ var LayerManager = class {
       visible: show !== false,
       color: "#10B981"
     };
-    this._cesiumRefs.set(layerId, { primitive });
+    this._cesiumRefs.set(layerId, { primitive, geoJsonProvider });
     this._layers.push(info);
     if (params.flyTo !== false) this._viewer.flyTo(primitive, { duration: 1.5 }).catch(() => {
     });
@@ -687,12 +815,12 @@ var LayerManager = class {
     }
     const entity = this._viewer.entities.add({
       rectangle: {
-        coordinates: Cesium4.Rectangle.fromDegrees(west, south, east, north),
-        material: new Cesium4.ImageMaterialProperty({
-          image: new Cesium4.ConstantProperty(canvas),
+        coordinates: Cesium6.Rectangle.fromDegrees(west, south, east, north),
+        material: new Cesium6.ImageMaterialProperty({
+          image: new Cesium6.ConstantProperty(canvas),
           transparent: true
         }),
-        classificationType: Cesium4.ClassificationType.BOTH
+        classificationType: Cesium6.ClassificationType.BOTH
       }
     });
     const info = {
@@ -705,7 +833,7 @@ var LayerManager = class {
     this._cesiumRefs.set(layerId, { entity });
     this._layers.push(info);
     this._viewer.camera.flyTo({
-      destination: Cesium4.Rectangle.fromDegrees(west, south, east, north),
+      destination: Cesium6.Rectangle.fromDegrees(west, south, east, north),
       duration: 1.5
     });
     return info;
@@ -722,6 +850,9 @@ var LayerManager = class {
       if (refs.labelEntities) {
         for (const e of refs.labelEntities) this._viewer.entities.remove(e);
       }
+      releaseSplatShader(refs);
+      if (refs.circles) this._viewer.scene.primitives.remove(refs.circles);
+      if (refs.voxel) this._viewer.scene.primitives.remove(refs.voxel);
       if (refs.provider) this._viewer.scene.primitives.remove(refs.provider);
       else if (refs.tileset) this._viewer.scene.primitives.remove(refs.tileset);
       if (refs.primitive) this._viewer.scene.primitives.remove(refs.primitive);
@@ -756,9 +887,11 @@ var LayerManager = class {
       for (const e of refs.labelEntities) e.show = visible;
     }
     if (refs.tileset) refs.tileset.show = visible;
+    if (refs.voxel) refs.voxel.show = visible;
     if (refs.provider) refs.provider.show = visible;
     if (!visible && this._selectedTileFeature?.layerId === id) this._selectedTileFeature = null;
     if (refs.primitive) refs.primitive.show = visible;
+    if (refs.circles) refs.circles.show = visible && (refs.geoJsonProvider?.featureLayers.get(0).show ?? true);
     if (refs.imageryLayer) refs.imageryLayer.show = visible;
     if (refs.movingEntity) refs.movingEntity.show = visible;
     if (refs.trailEntity) refs.trailEntity.show = visible;
@@ -788,6 +921,10 @@ var LayerManager = class {
       this._viewer.flyTo(refs.tileset);
       return;
     }
+    if (refs.voxel) {
+      this._viewer.camera.flyToBoundingSphere(refs.voxel.boundingSphere);
+      return;
+    }
     if (refs.primitive) {
       this._viewer.flyTo(refs.primitive);
       return;
@@ -808,35 +945,35 @@ var LayerManager = class {
         if (!entity.label) continue;
         if (ls.font || ls.fontSize) {
           const fontSize = ls.fontSize ?? 14;
-          entity.label.font = new Cesium4.ConstantProperty(ls.font ?? `${fontSize}px sans-serif`);
+          entity.label.font = new Cesium6.ConstantProperty(ls.font ?? `${fontSize}px sans-serif`);
         }
         if (ls.fillColor) {
-          entity.label.fillColor = new Cesium4.ConstantProperty(
+          entity.label.fillColor = new Cesium6.ConstantProperty(
             parseColor(ls.fillColor)
           );
         }
         if (ls.outlineColor) {
-          entity.label.outlineColor = new Cesium4.ConstantProperty(
+          entity.label.outlineColor = new Cesium6.ConstantProperty(
             parseColor(ls.outlineColor)
           );
         }
         if (ls.outlineWidth !== void 0) {
-          entity.label.outlineWidth = new Cesium4.ConstantProperty(ls.outlineWidth);
+          entity.label.outlineWidth = new Cesium6.ConstantProperty(ls.outlineWidth);
         }
         if (ls.scale !== void 0) {
-          entity.label.scale = new Cesium4.ConstantProperty(ls.scale);
+          entity.label.scale = new Cesium6.ConstantProperty(ls.scale);
         }
         if (ls.showBackground !== void 0) {
-          entity.label.showBackground = new Cesium4.ConstantProperty(ls.showBackground);
+          entity.label.showBackground = new Cesium6.ConstantProperty(ls.showBackground);
         }
         if (ls.backgroundColor) {
-          entity.label.backgroundColor = new Cesium4.ConstantProperty(
+          entity.label.backgroundColor = new Cesium6.ConstantProperty(
             parseColor(ls.backgroundColor)
           );
         }
         if (ls.pixelOffset) {
-          entity.label.pixelOffset = new Cesium4.ConstantProperty(
-            new Cesium4.Cartesian2(ls.pixelOffset[0], ls.pixelOffset[1])
+          entity.label.pixelOffset = new Cesium6.ConstantProperty(
+            new Cesium6.Cartesian2(ls.pixelOffset[0], ls.pixelOffset[1])
           );
         }
       }
@@ -860,6 +997,21 @@ var LayerManager = class {
       this._viewer.scene.requestRender?.();
       return true;
     }
+    if (params.circleStyle) {
+      if (!refs?.primitive?.points) throw new Error("circleStyle requires a GeoJSON primitive with point features");
+      const source = refs.primitive;
+      const next = params.circleStyle.reset ? void 0 : createCircles(source, params.circleStyle);
+      if (next) {
+        next.show = layer.visible && (refs.geoJsonProvider?.featureLayers.get(0).show ?? true);
+        this._viewer.scene.primitives.add(next);
+      }
+      if (refs.circles) this._viewer.scene.primitives.remove(refs.circles);
+      refs.circles = next;
+      source.points.show = !next;
+      if (this._selectedTileFeature?.layerId === params.layerId) this._selectedTileFeature = null;
+      this._viewer.scene.requestRender();
+      return true;
+    }
     const primitiveStyle = params.primitiveStyle;
     if (primitiveStyle && refs?.primitive) {
       if (!isValidPrimitiveLayerStyle(primitiveStyle)) return false;
@@ -876,7 +1028,7 @@ var LayerManager = class {
         if (ts[key] !== void 0) styleObj[key] = ts[key];
       }
       if (ts.meta) Object.assign(styleObj, { meta: ts.meta });
-      refs.tileset.style = new Cesium4.Cesium3DTileStyle(styleObj);
+      refs.tileset.style = new Cesium6.Cesium3DTileStyle(styleObj);
       refs.bimBaseStyle = void 0;
       refs.bimSelectionStyle = void 0;
       this._vectorRenderCleanup?.();
@@ -907,6 +1059,16 @@ var LayerManager = class {
     const layer = this._layers.find((l) => l.id === params.layerId);
     if (!layer) throw new Error(`Layer not found: ${params.layerId}`);
     const refs = this._cesiumRefs.get(params.layerId);
+    if (refs?.voxel) {
+      const { names, types, dimensions, shape } = refs.voxel.provider;
+      return {
+        layerId: layer.id,
+        layerName: layer.name,
+        entityCount: 0,
+        fields: names.map((name, index) => ({ name, type: types[index] })),
+        metadata: { extras: { shape, dimensions: [dimensions.x, dimensions.y, dimensions.z] } }
+      };
+    }
     if (refs?.tileset) {
       return this._getTilesetSchema(params.layerId, layer.name, refs.tileset);
     }
@@ -918,7 +1080,7 @@ var LayerManager = class {
       if (!e.properties) continue;
       for (const name of e.properties.propertyNames) {
         if (fieldMap.has(name)) continue;
-        const val = e.properties[name]?.getValue?.(Cesium4.JulianDate.now());
+        const val = e.properties[name]?.getValue?.(Cesium6.JulianDate.now());
         fieldMap.set(name, {
           name,
           type: val === null || val === void 0 ? "unknown" : Array.isArray(val) ? "array" : typeof val,
@@ -980,10 +1142,10 @@ var LayerManager = class {
     if (tileset.maximumScreenSpaceError != null) metadata.geometricError = tileset.maximumScreenSpaceError;
     if (tileset.boundingSphere) {
       try {
-        const center = Cesium4.Cartographic.fromCartesian(tileset.boundingSphere.center);
+        const center = Cesium6.Cartographic.fromCartesian(tileset.boundingSphere.center);
         metadata.boundingSphere = {
-          longitude: Cesium4.Math.toDegrees(center.longitude),
-          latitude: Cesium4.Math.toDegrees(center.latitude),
+          longitude: Cesium6.Math.toDegrees(center.longitude),
+          latitude: Cesium6.Math.toDegrees(center.latitude),
           height: center.height,
           radius: tileset.boundingSphere.radius
         };
@@ -1026,25 +1188,42 @@ var LayerManager = class {
     const layerId = id ?? `3dtiles_${Date.now()}`;
     const layerName = name ?? "3D Tiles";
     if (!url && !ionAssetId) throw new Error('Either "url" or "ionAssetId" must be provided');
-    const options = { maximumScreenSpaceError, ...this.vectorDrapeOptions(params) };
-    const tileset = await awaitOperation(ionAssetId ? Cesium4.Cesium3DTileset.fromIonAssetId(ionAssetId, options) : Cesium4.Cesium3DTileset.fromUrl(url, options), signal, discardResource);
+    if (params.voxel) {
+      if (!url || ionAssetId || params.vectorGeoJson || params.tileStyle || params.clampToGround || params.clampTarget || heightOffset) {
+        throw new Error("Voxel layers require a tileset URL without ionAssetId, vector options or height offset");
+      }
+      const provider = await awaitOperation(Cesium6.Cesium3DTilesVoxelProvider.fromUrl(url), signal);
+      checkOperation(signal);
+      const voxel = new Cesium6.VoxelPrimitive({ provider });
+      voxel.nearestSampling = true;
+      this.removeLayer(layerId);
+      this._viewer.scene.primitives.add(voxel);
+      const info2 = { id: layerId, name: name ?? "Voxel", type: "voxel", visible: true, color: "#8B5CF6" };
+      this._cesiumRefs.set(layerId, { voxel });
+      this._layers.push(info2);
+      if (params.flyTo !== false) this._viewer.camera.flyToBoundingSphere(voxel.boundingSphere, { duration: 1.5 });
+      this._viewer.scene.requestRender();
+      return info2;
+    }
+    const options = { maximumScreenSpaceError, vectorGeoJson: params.vectorGeoJson, ...this.vectorDrapeOptions(params) };
+    const tileset = await awaitOperation(ionAssetId ? Cesium6.Cesium3DTileset.fromIonAssetId(ionAssetId, options) : Cesium6.Cesium3DTileset.fromUrl(url, options), signal, discardResource);
     checkOperation(signal, tileset);
     try {
-      if (params.tileStyle) tileset.style = new Cesium4.Cesium3DTileStyle(params.tileStyle);
+      if (params.tileStyle) tileset.style = new Cesium6.Cesium3DTileStyle(params.tileStyle);
       if (heightOffset !== 0) {
-        const cartographic = Cesium4.Cartographic.fromCartesian(tileset.boundingSphere.center);
-        const surface = Cesium4.Cartesian3.fromRadians(
+        const cartographic = Cesium6.Cartographic.fromCartesian(tileset.boundingSphere.center);
+        const surface = Cesium6.Cartesian3.fromRadians(
           cartographic.longitude,
           cartographic.latitude,
           0
         );
-        const offset = Cesium4.Cartesian3.fromRadians(
+        const offset = Cesium6.Cartesian3.fromRadians(
           cartographic.longitude,
           cartographic.latitude,
           heightOffset
         );
-        const translation = Cesium4.Cartesian3.subtract(offset, surface, new Cesium4.Cartesian3());
-        tileset.modelMatrix = Cesium4.Matrix4.fromTranslation(translation);
+        const translation = Cesium6.Cartesian3.subtract(offset, surface, new Cesium6.Cartesian3());
+        tileset.modelMatrix = Cesium6.Matrix4.fromTranslation(translation);
       }
       this.removeLayer(layerId);
       this._viewer.scene.primitives.add(tileset);
@@ -1068,16 +1247,17 @@ var LayerManager = class {
   vectorDrapeOptions(params) {
     const target = params.clampTarget ?? (params.clampToGround ? "terrain" : "none");
     const references = {
-      none: Cesium4.HeightReference.NONE,
-      terrain: Cesium4.HeightReference.CLAMP_TO_TERRAIN,
-      "3d-tiles": Cesium4.HeightReference.CLAMP_TO_3D_TILE,
-      ground: Cesium4.HeightReference.CLAMP_TO_GROUND
+      none: Cesium6.HeightReference.NONE,
+      terrain: Cesium6.HeightReference.CLAMP_TO_TERRAIN,
+      "3d-tiles": Cesium6.HeightReference.CLAMP_TO_3D_TILE,
+      ground: Cesium6.HeightReference.CLAMP_TO_GROUND
     };
     if (!(target in references)) throw new Error("Unknown vector draping target");
     return { scene: this._viewer.scene, heightReference: references[target] };
   }
   async loadVectorTiles(params, signal) {
     checkOperation(signal);
+    if (params.voxel) throw new Error("Use load3dTiles for voxel layers");
     if (params.source === "tileset") return this.load3dTiles(params, signal);
     if (params.source !== "mvt") throw new Error("Unknown vector tile source");
     if (params.ionAssetId) throw new Error("MVT requires an XYZ URL, not an ion asset ID");
@@ -1086,23 +1266,27 @@ var LayerManager = class {
     if (!decodeURIComponent(new URL(params.url).pathname).includes("/{z}/{x}/{y}")) throw new Error("MVT URL must use /{z}/{x}/{y} path order in this Cesium build");
     const { minZoom = 0, maxZoom = 6, extent } = params;
     if (![minZoom, maxZoom].every((value) => Number.isInteger(value) && value >= 0 && value <= 22)) throw new Error("MVT zoom levels must be integers from 0 to 22");
-    if (minZoom > maxZoom || maxZoom > 8 && !extent) throw new Error("MVT requires a bounded extent for zoom levels above 8");
+    if (minZoom > maxZoom) throw new Error("MVT minZoom must not exceed maxZoom");
+    if (params.vectorGeoJson) throw new Error("vectorGeoJson only applies to tilesets");
     if (extent && (extent.length !== 4 || extent[0] >= extent[2] || extent[1] >= extent[3])) throw new Error("Invalid MVT extent");
-    const scheme = new Cesium4.WebMercatorTilingScheme();
     const bounds = extent ?? [-180, -85, 180, 85];
     if (bounds.some((value) => !Number.isFinite(value)) || bounds[0] < -180 || bounds[2] > 180 || bounds[1] < -85.051129 || bounds[3] > 85.051129) throw new Error("MVT extent must be inside Web Mercator bounds");
-    const northwest = scheme.positionToTileXY(Cesium4.Cartographic.fromDegrees(bounds[0], bounds[3]), maxZoom);
-    const southeast = scheme.positionToTileXY(Cesium4.Cartographic.fromDegrees(bounds[2], bounds[1]), maxZoom);
-    if ((southeast.x - northwest.x + 1) * (southeast.y - northwest.y + 1) > 5e4) throw new Error("MVT coverage is too large; reduce extent or maxZoom");
-    const C = Cesium4;
+    if (minZoom > 8) {
+      if (!extent) throw new Error("High MVT minZoom requires an extent");
+      const scheme = new Cesium6.WebMercatorTilingScheme();
+      const nw = scheme.positionToTileXY(Cesium6.Cartographic.fromDegrees(extent[0], extent[3]), minZoom);
+      const se = scheme.positionToTileXY(Cesium6.Cartographic.fromDegrees(extent[2], extent[1]), minZoom);
+      if (!nw || !se || (se.x - nw.x + 1) * (se.y - nw.y + 1) > 5e4) throw new Error("MVT coverage is too large at minZoom");
+    }
+    const C = Cesium6;
     if (!C.MVTDataProvider) throw new Error("This Cesium version does not support MVTDataProvider");
-    const provider = await awaitOperation(C.MVTDataProvider.fromUrl(params.url, { minZoom, maxZoom, ...extent ? { extent: Cesium4.Rectangle.fromDegrees(...extent) } : {}, featureIdProperty: params.featureIdProperty, ...this.vectorDrapeOptions(params) }), signal, discardResource);
+    const provider = await awaitOperation(C.MVTDataProvider.fromUrl(params.url, { minZoom, maxZoom, ...extent ? { extent: Cesium6.Rectangle.fromDegrees(...extent) } : {}, featureIdProperty: params.featureIdProperty, ...this.vectorDrapeOptions(params) }), signal, discardResource);
     checkOperation(signal, provider);
     const id = params.id ?? `vector_${Date.now()}`;
     const tileset = provider.tileset;
     try {
       tileset.maximumScreenSpaceError = params.maximumScreenSpaceError ?? 16;
-      if (params.tileStyle) tileset.style = new Cesium4.Cesium3DTileStyle(params.tileStyle);
+      if (params.tileStyle) tileset.style = new Cesium6.Cesium3DTileStyle(params.tileStyle);
       this.removeLayer(id);
       this._viewer.scene.primitives.add(provider);
     } catch (error) {
@@ -1115,20 +1299,69 @@ var LayerManager = class {
     if (params.flyTo !== false) this._viewer.flyTo(tileset, { duration: 1.5 });
     return info;
   }
+  featureLayers(layerId) {
+    const refs = this._cesiumRefs.get(layerId);
+    const layers = refs?.provider?.featureLayers ?? refs?.geoJsonProvider?.featureLayers ?? refs?.tileset?.featureLayers;
+    if (!layers) throw new Error("Expected managed MVT, 3D Tiles or GeoJSON with featureLayerName");
+    return layers;
+  }
+  listFeatureLayers(layerId) {
+    const layers = this.featureLayers(layerId);
+    const items = Array.from({ length: layers.length }, (_, index) => {
+      const layer = layers.get(index);
+      return { index, name: layer.name ?? null, visible: layer.show };
+    });
+    return { layerId, items, scope: "Discovered layers. MVT may add layers as tiles stream." };
+  }
+  setFeatureLayerVisibility(params) {
+    const { layerId, name, visible } = params;
+    const layers = this.featureLayers(layerId);
+    if (typeof visible !== "boolean" || params.index === void 0 === (name === void 0)) throw new Error("Specify visible and exactly one name or index");
+    let index = params.index;
+    if (name !== void 0) {
+      const matches = this.listFeatureLayers(layerId).items.filter((item) => item.name === name);
+      if (matches.length !== 1) throw new Error("No unique layer with that name. List feature layers and use an index");
+      index = matches[0].index;
+    }
+    if (index === void 0 || !Number.isSafeInteger(index) || index < 0 || index >= layers.length) throw new Error("Feature layer index out of range");
+    const layer = layers.get(index);
+    layer.show = visible;
+    const refs = this._cesiumRefs.get(layerId);
+    if (refs?.circles) refs.circles.show = visible && refs.primitive.show;
+    if (!visible && this._selectedTileFeature?.layerId === layerId) this._selectedTileFeature = null;
+    this._viewer.scene.requestRender();
+    return { layerId, index, name: layer.name ?? null, visible };
+  }
+  setGaussianSplatShader(params) {
+    const refs = this._cesiumRefs.get(params.layerId);
+    if (!refs?.tileset || !refs.splat) throw new Error("Use load3dGaussianSplat first");
+    const shader = createSplatShader(refs.tileset, params);
+    releaseSplatShader(refs);
+    if (shader) {
+      refs.originalShader = refs.tileset.customShader;
+      refs.shader = shader;
+      refs.tileset.customShader = shader;
+    }
+    this._viewer.scene.requestRender();
+    return { layerId: params.layerId, mode: params.mode };
+  }
   // ==================== addGaussianSplat ====================
   async addGaussianSplat(params, signal) {
     checkOperation(signal);
     const { id, name, url, maximumScreenSpaceError = 16, show = true } = params;
     const layerId = id ?? `gaussian_splat_${Date.now()}`;
     const layerName = name ?? "3D Gaussian Splat";
-    const tileset = await awaitOperation(Cesium4.Cesium3DTileset.fromUrl(url, {
-      maximumScreenSpaceError
-    }), signal, discardResource);
+    if (!!url === !!params.ionAssetId) throw new Error("Supply exactly one Gaussian splat URL or ionAssetId");
+    const options = {
+      maximumScreenSpaceError,
+      ...params.position ? { modelMatrix: Cesium6.Transforms.eastNorthUpToFixedFrame(worldPosition(params.position)) } : {}
+    };
+    const tileset = await awaitOperation(params.ionAssetId ? Cesium6.Cesium3DTileset.fromIonAssetId(params.ionAssetId, options) : Cesium6.Cesium3DTileset.fromUrl(url, options), signal, discardResource);
     checkOperation(signal, tileset);
     this.removeLayer(layerId);
     tileset.show = show;
     this._viewer.scene.primitives.add(tileset);
-    this._viewer.flyTo(tileset, { duration: 1.5 });
+    if (params.flyTo !== false) this._viewer.flyTo(tileset, { duration: 1.5 });
     const info = {
       id: layerId,
       name: layerName,
@@ -1136,7 +1369,7 @@ var LayerManager = class {
       visible: show,
       color: "#10B981"
     };
-    this._cesiumRefs.set(layerId, { tileset });
+    this._cesiumRefs.set(layerId, { tileset, splat: true });
     this._layers.push(info);
     return info;
   }
@@ -1145,15 +1378,15 @@ var LayerManager = class {
     const { provider, url, cesiumIonAssetId } = params;
     let terrain;
     if (provider === "flat") {
-      terrain = new Cesium4.EllipsoidTerrainProvider();
+      terrain = new Cesium6.EllipsoidTerrainProvider();
     } else if (provider === "arcgis") {
-      terrain = await awaitOperation(Cesium4.ArcGISTiledElevationTerrainProvider.fromUrl(
+      terrain = await awaitOperation(Cesium6.ArcGISTiledElevationTerrainProvider.fromUrl(
         "https://elevation3d.arcgis.com/arcgis/rest/services/WorldElevation3D/Terrain3D/ImageServer"
       ), signal, discardResource);
     } else if (provider === "cesiumion" && cesiumIonAssetId) {
-      terrain = await awaitOperation(Cesium4.CesiumTerrainProvider.fromIonAssetId(cesiumIonAssetId), signal, discardResource);
+      terrain = await awaitOperation(Cesium6.CesiumTerrainProvider.fromIonAssetId(cesiumIonAssetId), signal, discardResource);
     } else if (url) {
-      terrain = await awaitOperation(Cesium4.CesiumTerrainProvider.fromUrl(url), signal, discardResource);
+      terrain = await awaitOperation(Cesium6.CesiumTerrainProvider.fromUrl(url), signal, discardResource);
     }
     checkOperation(signal, terrain);
     if (terrain) this._viewer.scene.terrainProvider = terrain;
@@ -1165,20 +1398,20 @@ var LayerManager = class {
     if (!url && !ionAssetId) throw new Error('Either "url" or "ionAssetId" must be provided');
     let imageryLayer;
     if (ionAssetId) {
-      const provider = await awaitOperation(Cesium4.IonImageryProvider.fromAssetId(ionAssetId), signal, discardResource);
+      const provider = await awaitOperation(Cesium6.IonImageryProvider.fromAssetId(ionAssetId), signal, discardResource);
       checkOperation(signal, provider);
       imageryLayer = this._viewer.imageryLayers.addImageryProvider(provider);
     } else {
       let provider;
       switch (serviceType) {
         case "wms":
-          provider = new Cesium4.WebMapServiceImageryProvider({
+          provider = new Cesium6.WebMapServiceImageryProvider({
             url,
             layers: layerName ?? ""
           });
           break;
         case "wmts":
-          provider = new Cesium4.WebMapTileServiceImageryProvider({
+          provider = new Cesium6.WebMapTileServiceImageryProvider({
             url,
             layer: layerName ?? "",
             style: "default",
@@ -1186,11 +1419,11 @@ var LayerManager = class {
           });
           break;
         case "arcgis_mapserver":
-          provider = new Cesium4.ArcGisMapServerImageryProvider({ url });
+          provider = new Cesium6.ArcGisMapServerImageryProvider({ url });
           break;
         case "xyz":
         default:
-          provider = new Cesium4.UrlTemplateImageryProvider({
+          provider = new Cesium6.UrlTemplateImageryProvider({
             url,
             maximumLevel: 18
           });
@@ -1219,23 +1452,23 @@ var LayerManager = class {
     const layerId = id ?? `czml_${Date.now()}`;
     const loadOptions = {};
     if (sourceUri) loadOptions.sourceUri = sourceUri;
-    const ds = await awaitOperation(Cesium4.CzmlDataSource.load(url ?? data, loadOptions), signal, discardResource);
+    const ds = await awaitOperation(Cesium6.CzmlDataSource.load(url ?? data, loadOptions), signal, discardResource);
     checkOperation(signal, ds);
     this.removeLayer(layerId);
     const displayName = name || ds.name || (url ? `CZML (${url.split("/").pop()})` : "CZML Data");
     if (clampToGround) {
       for (const entity of ds.entities.values) {
         if (entity.billboard) {
-          entity.billboard.heightReference = new Cesium4.ConstantProperty(Cesium4.HeightReference.CLAMP_TO_GROUND);
+          entity.billboard.heightReference = new Cesium6.ConstantProperty(Cesium6.HeightReference.CLAMP_TO_GROUND);
         }
         if (entity.point) {
-          entity.point.heightReference = new Cesium4.ConstantProperty(Cesium4.HeightReference.CLAMP_TO_GROUND);
+          entity.point.heightReference = new Cesium6.ConstantProperty(Cesium6.HeightReference.CLAMP_TO_GROUND);
         }
         if (entity.label) {
-          entity.label.heightReference = new Cesium4.ConstantProperty(Cesium4.HeightReference.CLAMP_TO_GROUND);
+          entity.label.heightReference = new Cesium6.ConstantProperty(Cesium6.HeightReference.CLAMP_TO_GROUND);
         }
         if (entity.model) {
-          entity.model.heightReference = new Cesium4.ConstantProperty(Cesium4.HeightReference.CLAMP_TO_GROUND);
+          entity.model.heightReference = new Cesium6.ConstantProperty(Cesium6.HeightReference.CLAMP_TO_GROUND);
         }
       }
     }
@@ -1267,7 +1500,7 @@ var LayerManager = class {
     if (sourceUri) loadOptions.sourceUri = sourceUri;
     if (clampToGround) loadOptions.clampToGround = true;
     const source = url ?? new Blob([data], { type: "application/xml" });
-    const ds = await awaitOperation(Cesium4.KmlDataSource.load(source, loadOptions), signal, discardResource);
+    const ds = await awaitOperation(Cesium6.KmlDataSource.load(source, loadOptions), signal, discardResource);
     checkOperation(signal, ds);
     this.removeLayer(layerId);
     const displayName = name || ds.name || (url ? `KML (${url.split("/").pop()})` : "KML Data");
@@ -1292,7 +1525,7 @@ var LayerManager = class {
     this._viewer.imageryLayers.removeAll();
     if (params.url) {
       this._viewer.imageryLayers.addImageryProvider(
-        new Cesium4.UrlTemplateImageryProvider({ url: params.url, maximumLevel: 18 })
+        new Cesium6.UrlTemplateImageryProvider({ url: params.url, maximumLevel: 18 })
       );
       return params.url;
     }
@@ -1300,7 +1533,7 @@ var LayerManager = class {
     const preset = BASEMAP_PRESETS[basemap] ?? BASEMAP_PRESETS["dark"];
     for (const layer of preset.layers(tk)) {
       this._viewer.imageryLayers.addImageryProvider(
-        new Cesium4.UrlTemplateImageryProvider(layer)
+        new Cesium6.UrlTemplateImageryProvider(layer)
       );
     }
     if (preset.backgroundColor) {
@@ -1362,12 +1595,12 @@ function applyBasicLayerStyle(entities, style, fallbackColor, polygonOutlines) {
   const alpha = style.opacity ?? baseColor?.alpha;
   const fillColor = baseColor && alpha !== void 0 ? baseColor.withAlpha(alpha) : void 0;
   const polygonFillColor = fillColor ? baseColor.withAlpha(alpha * POLYGON_FILL_ALPHA_RATIO) : void 0;
-  const lineMaterial = fillColor ? new Cesium4.ColorMaterialProperty(fillColor) : void 0;
-  const fillMaterial = polygonFillColor ? new Cesium4.ColorMaterialProperty(polygonFillColor) : void 0;
-  const fillColorProp = fillColor ? new Cesium4.ConstantProperty(fillColor) : void 0;
-  const strokeWidthProp = style.strokeWidth !== void 0 ? new Cesium4.ConstantProperty(style.strokeWidth) : void 0;
-  const billboardSizeProp = style.pointSize !== void 0 ? new Cesium4.ConstantProperty(style.pointSize * 2) : void 0;
-  const pointSizeProp = style.pointSize !== void 0 ? new Cesium4.ConstantProperty(style.pointSize) : void 0;
+  const lineMaterial = fillColor ? new Cesium6.ColorMaterialProperty(fillColor) : void 0;
+  const fillMaterial = polygonFillColor ? new Cesium6.ColorMaterialProperty(polygonFillColor) : void 0;
+  const fillColorProp = fillColor ? new Cesium6.ConstantProperty(fillColor) : void 0;
+  const strokeWidthProp = style.strokeWidth !== void 0 ? new Cesium6.ConstantProperty(style.strokeWidth) : void 0;
+  const billboardSizeProp = style.pointSize !== void 0 ? new Cesium6.ConstantProperty(style.pointSize * 2) : void 0;
+  const pointSizeProp = style.pointSize !== void 0 ? new Cesium6.ConstantProperty(style.pointSize) : void 0;
   for (const entity of entities) {
     if (entity.polyline) {
       if (lineMaterial) entity.polyline.material = lineMaterial;
@@ -1432,6 +1665,34 @@ function applyImageryLayerStyle(layer, style) {
     }
   }
 }
+function createCircles(source, style) {
+  const { radius = 5, outlineWidth = 0, property, minimum, maximum, threshold } = style;
+  if (!Number.isFinite(radius) || radius < 0.01 || radius > 256 || !Number.isFinite(outlineWidth) || outlineWidth < 0 || outlineWidth > 64) {
+    throw new Error("Invalid circle radius or outlineWidth");
+  }
+  if ([minimum, maximum, threshold].some((value2) => value2 !== void 0 && !Number.isFinite(value2)) || minimum !== void 0 && maximum !== void 0 && minimum > maximum) throw new Error("Invalid numeric circle limits");
+  if ((minimum !== void 0 || maximum !== void 0 || threshold !== void 0) && !property?.trim()) throw new Error("Expected a numeric circle property");
+  if (style.aboveColor !== void 0 && threshold === void 0) throw new Error("aboveColor requires a threshold");
+  const color = Cesium6.Color.fromCssColorString(style.color ?? "white");
+  const above = Cesium6.Color.fromCssColorString(style.aboveColor ?? "orange");
+  const outlineColor = Cesium6.Color.fromCssColorString(style.outlineColor ?? "black");
+  if (!color || !above || !outlineColor) throw new Error("Invalid CSS circle color");
+  const value = (point) => {
+    const raw = source.properties[point.featureId]?.[property];
+    return typeof raw === "number" ? raw : NaN;
+  };
+  return new Cesium6.CircleVectorPrimitive({
+    collection: source.points,
+    radius,
+    outlineWidth,
+    outlineColor,
+    color: threshold === void 0 ? color : (point) => value(point) >= threshold ? above : color,
+    filter: minimum === void 0 && maximum === void 0 ? void 0 : (point) => {
+      const n = value(point);
+      return Number.isFinite(n) && n >= (minimum ?? -Infinity) && n <= (maximum ?? Infinity);
+    }
+  });
+}
 function isValidPrimitiveLayerStyle(style) {
   const hasField = [
     style.color,
@@ -1449,7 +1710,7 @@ function isValidPrimitiveLayerStyle(style) {
   return true;
 }
 function applyGeoJsonPrimitiveStyle(primitive, style) {
-  const C = Cesium4;
+  const C = Cesium6;
   if (primitive.points && C.BufferPoint && C.BufferPointMaterial) {
     applyPrimitiveCollectionStyle(
       primitive.points,
@@ -1503,7 +1764,7 @@ function applyChoroplethStyle(entities, field, breaks, colors, opacity, polygonO
   for (const entity of entities) {
     const props = entity.properties;
     if (!props) continue;
-    const raw = props[field]?.getValue(Cesium4.JulianDate.now());
+    const raw = props[field]?.getValue(Cesium6.JulianDate.now());
     const val = typeof raw === "number" ? raw : parseFloat(raw);
     if (isNaN(val)) continue;
     let classIdx = colors.length - 1;
@@ -1552,7 +1813,7 @@ function applyCategoryStyle(entities, field, customColors, opacity, polygonOutli
   for (const entity of entities) {
     const props = entity.properties;
     if (!props) continue;
-    const raw = props[field]?.getValue(Cesium4.JulianDate.now());
+    const raw = props[field]?.getValue(Cesium6.JulianDate.now());
     const val = getCategoryIndex(raw, categoryIndexes);
     const idx = val < 0 ? -1 : val % palette.length;
     const fillColor = idx < 0 ? noiseFill : fillColors[idx];
@@ -1565,8 +1826,8 @@ function applyRandomColorStyle(entities, opacity, polygonOutlines) {
     const hue = Math.random();
     const sat = 0.5 + Math.random() * 0.4;
     const light = 0.4 + Math.random() * 0.25;
-    const fillColor = Cesium4.Color.fromHsl(hue, sat, light, opacity);
-    const strokeColor = Cesium4.Color.fromHsl(hue, sat, light, Math.min(opacity + 0.3, 1));
+    const fillColor = Cesium6.Color.fromHsl(hue, sat, light, opacity);
+    const strokeColor = Cesium6.Color.fromHsl(hue, sat, light, Math.min(opacity + 0.3, 1));
     applyColorToEntity(entity, fillColor, strokeColor, polygonOutlines);
   }
 }
@@ -1579,22 +1840,22 @@ function applyGradientStyle(entities, gradient, opacity, polygonOutlines) {
     const r = startColor.red + (endColor.red - startColor.red) * t;
     const g = startColor.green + (endColor.green - startColor.green) * t;
     const b = startColor.blue + (endColor.blue - startColor.blue) * t;
-    const fillColor = new Cesium4.Color(r, g, b, opacity);
-    const strokeColor = new Cesium4.Color(r, g, b, Math.min(opacity + 0.3, 1));
+    const fillColor = new Cesium6.Color(r, g, b, opacity);
+    const strokeColor = new Cesium6.Color(r, g, b, Math.min(opacity + 0.3, 1));
     applyColorToEntity(entities[i], fillColor, strokeColor, polygonOutlines);
   }
 }
 function applyColorToEntity(entity, fillColor, strokeColor, polygonOutlines) {
   if (entity.polygon) {
-    entity.polygon.material = new Cesium4.ColorMaterialProperty(fillColor);
-    entity.polygon.outlineColor = new Cesium4.ConstantProperty(strokeColor);
+    entity.polygon.material = new Cesium6.ColorMaterialProperty(fillColor);
+    entity.polygon.outlineColor = new Cesium6.ConstantProperty(strokeColor);
     syncPolygonOutlines(entity, strokeColor, void 0, polygonOutlines);
   } else if (entity.polyline) {
-    entity.polyline.material = new Cesium4.ColorMaterialProperty(fillColor);
+    entity.polyline.material = new Cesium6.ColorMaterialProperty(fillColor);
   } else if (entity.point) {
-    entity.point.color = new Cesium4.ConstantProperty(fillColor);
+    entity.point.color = new Cesium6.ConstantProperty(fillColor);
   } else if (entity.billboard) {
-    entity.billboard.color = new Cesium4.ConstantProperty(fillColor);
+    entity.billboard.color = new Cesium6.ConstantProperty(fillColor);
   }
 }
 function syncPolygonOutlines(entity, strokeColor, strokeWidth, polygonOutlines) {
@@ -1602,8 +1863,8 @@ function syncPolygonOutlines(entity, strokeColor, strokeWidth, polygonOutlines) 
   if (!outlines) return;
   for (const outline of outlines) {
     if (!outline.polyline) continue;
-    if (strokeColor) outline.polyline.material = new Cesium4.ColorMaterialProperty(strokeColor);
-    if (strokeWidth !== void 0) outline.polyline.width = new Cesium4.ConstantProperty(strokeWidth);
+    if (strokeColor) outline.polyline.material = new Cesium6.ColorMaterialProperty(strokeColor);
+    if (strokeWidth !== void 0) outline.polyline.width = new Cesium6.ConstantProperty(strokeWidth);
   }
 }
 function detectGeometryType(geojson) {
@@ -1685,12 +1946,12 @@ function addLabels(viewer, data, params) {
   const features = data?.features ?? [];
   const entities = [];
   const font = style?.font ?? "14px sans-serif";
-  const fillColor = style?.fillColor ? parseColor(style.fillColor) : Cesium4.Color.WHITE;
-  const outlineColor = style?.outlineColor ? parseColor(style.outlineColor) : Cesium4.Color.BLACK;
+  const fillColor = style?.fillColor ? parseColor(style.fillColor) : Cesium6.Color.WHITE;
+  const outlineColor = style?.outlineColor ? parseColor(style.outlineColor) : Cesium6.Color.BLACK;
   const outlineWidth = style?.outlineWidth ?? 2;
   const showBackground = style?.showBackground ?? false;
-  const backgroundColor = style?.backgroundColor ? parseColor(style.backgroundColor) : new Cesium4.Color(0.1, 0.1, 0.1, 0.7);
-  const pixelOffset = style?.pixelOffset ? new Cesium4.Cartesian2(style.pixelOffset[0], style.pixelOffset[1]) : new Cesium4.Cartesian2(0, -12);
+  const backgroundColor = style?.backgroundColor ? parseColor(style.backgroundColor) : new Cesium6.Color(0.1, 0.1, 0.1, 0.7);
+  const pixelOffset = style?.pixelOffset ? new Cesium6.Cartesian2(style.pixelOffset[0], style.pixelOffset[1]) : new Cesium6.Cartesian2(0, -12);
   const scale = style?.scale ?? 1;
   for (const feature of features) {
     const props = feature?.properties ?? {};
@@ -1699,20 +1960,20 @@ function addLabels(viewer, data, params) {
     const center = computeFeatureCentroid(feature);
     if (!center) continue;
     const entity = viewer.entities.add({
-      position: Cesium4.Cartesian3.fromDegrees(center[0], center[1]),
+      position: Cesium6.Cartesian3.fromDegrees(center[0], center[1]),
       label: {
         text: String(text),
         font,
         fillColor,
         outlineColor,
         outlineWidth,
-        style: Cesium4.LabelStyle.FILL_AND_OUTLINE,
+        style: Cesium6.LabelStyle.FILL_AND_OUTLINE,
         showBackground,
         backgroundColor,
         pixelOffset,
         scale,
-        verticalOrigin: Cesium4.VerticalOrigin.BOTTOM,
-        heightReference: Cesium4.HeightReference.CLAMP_TO_GROUND,
+        verticalOrigin: Cesium6.VerticalOrigin.BOTTOM,
+        heightReference: Cesium6.HeightReference.CLAMP_TO_GROUND,
         disableDepthTestDistance: Number.POSITIVE_INFINITY
       }
     });
@@ -1725,25 +1986,25 @@ function addMarker(viewer, params) {
   validateCoordinate(longitude, latitude);
   const cesiumColor = parseColor(color);
   return viewer.entities.add({
-    position: Cesium4.Cartesian3.fromDegrees(longitude, latitude),
+    position: Cesium6.Cartesian3.fromDegrees(longitude, latitude),
     point: {
       pixelSize: size,
       color: cesiumColor,
-      outlineColor: Cesium4.Color.WHITE,
+      outlineColor: Cesium6.Color.WHITE,
       outlineWidth: 1,
-      heightReference: Cesium4.HeightReference.CLAMP_TO_GROUND,
+      heightReference: Cesium6.HeightReference.CLAMP_TO_GROUND,
       disableDepthTestDistance: Number.POSITIVE_INFINITY
     },
     label: label ? {
       text: label,
       font: "13px sans-serif",
-      fillColor: Cesium4.Color.WHITE,
-      outlineColor: Cesium4.Color.BLACK,
+      fillColor: Cesium6.Color.WHITE,
+      outlineColor: Cesium6.Color.BLACK,
       outlineWidth: 2,
-      style: Cesium4.LabelStyle.FILL_AND_OUTLINE,
-      pixelOffset: new Cesium4.Cartesian2(0, -18),
-      verticalOrigin: Cesium4.VerticalOrigin.BOTTOM,
-      heightReference: Cesium4.HeightReference.CLAMP_TO_GROUND,
+      style: Cesium6.LabelStyle.FILL_AND_OUTLINE,
+      pixelOffset: new Cesium6.Cartesian2(0, -18),
+      verticalOrigin: Cesium6.VerticalOrigin.BOTTOM,
+      heightReference: Cesium6.HeightReference.CLAMP_TO_GROUND,
       disableDepthTestDistance: Number.POSITIVE_INFINITY
     } : void 0
   });
@@ -1753,7 +2014,7 @@ function addPolyline(viewer, params) {
   const cesiumColor = parseColor(color);
   const positions = coordinates.map((c) => {
     validateCoordinate(c[0], c[1], c[2]);
-    return Cesium4.Cartesian3.fromDegrees(c[0], c[1], c[2] ?? 0);
+    return Cesium6.Cartesian3.fromDegrees(c[0], c[1], c[2] ?? 0);
   });
   const midIdx = Math.floor(positions.length / 2);
   return viewer.entities.add({
@@ -1767,12 +2028,12 @@ function addPolyline(viewer, params) {
     label: label ? {
       text: label,
       font: "13px sans-serif",
-      fillColor: Cesium4.Color.WHITE,
-      outlineColor: Cesium4.Color.BLACK,
+      fillColor: Cesium6.Color.WHITE,
+      outlineColor: Cesium6.Color.BLACK,
       outlineWidth: 2,
-      style: Cesium4.LabelStyle.FILL_AND_OUTLINE,
-      pixelOffset: new Cesium4.Cartesian2(0, -12),
-      verticalOrigin: Cesium4.VerticalOrigin.BOTTOM,
+      style: Cesium6.LabelStyle.FILL_AND_OUTLINE,
+      pixelOffset: new Cesium6.Cartesian2(0, -12),
+      verticalOrigin: Cesium6.VerticalOrigin.BOTTOM,
       disableDepthTestDistance: Number.POSITIVE_INFINITY
     } : void 0
   });
@@ -1783,29 +2044,29 @@ function addPolygon(viewer, params) {
   const strokeColor = parseColor(outlineColor);
   const positions = coordinates.map((c) => {
     validateCoordinate(c[0], c[1], c[2]);
-    return Cesium4.Cartesian3.fromDegrees(c[0], c[1], c[2] ?? 0);
+    return Cesium6.Cartesian3.fromDegrees(c[0], c[1], c[2] ?? 0);
   });
   const centroid = centroidOfCoords(coordinates.map((c) => [c[0], c[1]]));
   return viewer.entities.add({
-    position: label && centroid ? Cesium4.Cartesian3.fromDegrees(centroid[0], centroid[1]) : void 0,
+    position: label && centroid ? Cesium6.Cartesian3.fromDegrees(centroid[0], centroid[1]) : void 0,
     polygon: {
-      hierarchy: new Cesium4.PolygonHierarchy(positions),
+      hierarchy: new Cesium6.PolygonHierarchy(positions),
       material: fillColor,
       outline: true,
       outlineColor: strokeColor,
       outlineWidth: 1,
-      heightReference: clampToGround ? Cesium4.HeightReference.CLAMP_TO_GROUND : Cesium4.HeightReference.NONE,
+      heightReference: clampToGround ? Cesium6.HeightReference.CLAMP_TO_GROUND : Cesium6.HeightReference.NONE,
       extrudedHeight
     },
     label: label ? {
       text: label,
       font: "13px sans-serif",
-      fillColor: Cesium4.Color.WHITE,
-      outlineColor: Cesium4.Color.BLACK,
+      fillColor: Cesium6.Color.WHITE,
+      outlineColor: Cesium6.Color.BLACK,
       outlineWidth: 2,
-      style: Cesium4.LabelStyle.FILL_AND_OUTLINE,
-      verticalOrigin: Cesium4.VerticalOrigin.BOTTOM,
-      heightReference: Cesium4.HeightReference.CLAMP_TO_GROUND,
+      style: Cesium6.LabelStyle.FILL_AND_OUTLINE,
+      verticalOrigin: Cesium6.VerticalOrigin.BOTTOM,
+      heightReference: Cesium6.HeightReference.CLAMP_TO_GROUND,
       disableDepthTestDistance: Number.POSITIVE_INFINITY
     } : void 0
   });
@@ -1813,13 +2074,13 @@ function addPolygon(viewer, params) {
 function addModel(viewer, params) {
   const { longitude, latitude, height = 0, url, scale = 1, heading = 0, pitch = 0, roll = 0, label } = params;
   validateCoordinate(longitude, latitude, height);
-  const position = Cesium4.Cartesian3.fromDegrees(longitude, latitude, height);
-  const hpr = new Cesium4.HeadingPitchRoll(
-    Cesium4.Math.toRadians(heading),
-    Cesium4.Math.toRadians(pitch),
-    Cesium4.Math.toRadians(roll)
+  const position = Cesium6.Cartesian3.fromDegrees(longitude, latitude, height);
+  const hpr = new Cesium6.HeadingPitchRoll(
+    Cesium6.Math.toRadians(heading),
+    Cesium6.Math.toRadians(pitch),
+    Cesium6.Math.toRadians(roll)
   );
-  const orientation = Cesium4.Transforms.headingPitchRollQuaternion(position, hpr);
+  const orientation = Cesium6.Transforms.headingPitchRollQuaternion(position, hpr);
   return viewer.entities.add({
     position,
     orientation,
@@ -1830,12 +2091,12 @@ function addModel(viewer, params) {
     label: label ? {
       text: label,
       font: "13px sans-serif",
-      fillColor: Cesium4.Color.WHITE,
-      outlineColor: Cesium4.Color.BLACK,
+      fillColor: Cesium6.Color.WHITE,
+      outlineColor: Cesium6.Color.BLACK,
       outlineWidth: 2,
-      style: Cesium4.LabelStyle.FILL_AND_OUTLINE,
-      pixelOffset: new Cesium4.Cartesian2(0, -24),
-      verticalOrigin: Cesium4.VerticalOrigin.BOTTOM,
+      style: Cesium6.LabelStyle.FILL_AND_OUTLINE,
+      pixelOffset: new Cesium6.Cartesian2(0, -24),
+      verticalOrigin: Cesium6.VerticalOrigin.BOTTOM,
       disableDepthTestDistance: Number.POSITIVE_INFINITY
     } : void 0
   });
@@ -1847,30 +2108,30 @@ function updateEntity(viewer, params) {
   if (params.extrudedHeight !== void 0) {
     if (!Number.isFinite(params.extrudedHeight) || params.extrudedHeight < 0) throw new Error("Extruded height must be a finite non-negative number");
     if (!entity.polygon) throw new Error("Extruded height editing requires a polygon entity");
-    entity.polygon.extrudedHeight = new Cesium4.ConstantProperty(params.extrudedHeight);
-    entity.polygon.heightReference = new Cesium4.ConstantProperty(Cesium4.HeightReference.NONE);
-    entity.polygon.extrudedHeightReference = new Cesium4.ConstantProperty(Cesium4.HeightReference.NONE);
-    (_a = entity.polygon).height ?? (_a.height = new Cesium4.ConstantProperty(0));
+    entity.polygon.extrudedHeight = new Cesium6.ConstantProperty(params.extrudedHeight);
+    entity.polygon.heightReference = new Cesium6.ConstantProperty(Cesium6.HeightReference.NONE);
+    entity.polygon.extrudedHeightReference = new Cesium6.ConstantProperty(Cesium6.HeightReference.NONE);
+    (_a = entity.polygon).height ?? (_a.height = new Cesium6.ConstantProperty(0));
   }
   if (params.position) {
     const { longitude, latitude, height } = params.position;
     validateCoordinate(longitude, latitude, height);
-    entity.position = new Cesium4.ConstantPositionProperty(
-      Cesium4.Cartesian3.fromDegrees(longitude, latitude, height ?? 0)
+    entity.position = new Cesium6.ConstantPositionProperty(
+      Cesium6.Cartesian3.fromDegrees(longitude, latitude, height ?? 0)
     );
   }
   if (params.label !== void 0 && entity.label) {
-    entity.label.text = new Cesium4.ConstantProperty(params.label);
+    entity.label.text = new Cesium6.ConstantProperty(params.label);
   }
   if (params.color !== void 0) {
     const c = parseColor(params.color);
-    if (entity.point) entity.point.color = new Cesium4.ConstantProperty(c);
-    if (entity.polyline) entity.polyline.material = new Cesium4.ColorMaterialProperty(c);
-    if (entity.polygon) entity.polygon.material = new Cesium4.ColorMaterialProperty(c);
+    if (entity.point) entity.point.color = new Cesium6.ConstantProperty(c);
+    if (entity.polyline) entity.polyline.material = new Cesium6.ColorMaterialProperty(c);
+    if (entity.polygon) entity.polygon.material = new Cesium6.ColorMaterialProperty(c);
   }
   if (params.scale !== void 0) {
-    if (entity.model) entity.model.scale = new Cesium4.ConstantProperty(params.scale);
-    if (entity.label) entity.label.scale = new Cesium4.ConstantProperty(params.scale);
+    if (entity.model) entity.model.scale = new Cesium6.ConstantProperty(params.scale);
+    if (entity.label) entity.label.scale = new Cesium6.ConstantProperty(params.scale);
   }
   if (params.show !== void 0) {
     entity.show = params.show;
@@ -1926,17 +2187,17 @@ function queryEntities(viewer, params) {
 function matchEntityForQuery(entity, params, results) {
   const type = detectEntityType(entity);
   if (params.type && type !== params.type) return;
-  const name = entity.name ?? entity.label?.text?.getValue(Cesium4.JulianDate.now()) ?? void 0;
+  const name = entity.name ?? entity.label?.text?.getValue(Cesium6.JulianDate.now()) ?? void 0;
   if (params.name && name && !String(name).toLowerCase().includes(params.name.toLowerCase())) return;
   if (params.name && !name) return;
   let position;
   if (entity.position) {
-    const pos = entity.position.getValue(Cesium4.JulianDate.now());
+    const pos = entity.position.getValue(Cesium6.JulianDate.now());
     if (pos) {
-      const carto = Cesium4.Cartographic.fromCartesian(pos);
+      const carto = Cesium6.Cartographic.fromCartesian(pos);
       position = {
-        longitude: Cesium4.Math.toDegrees(carto.longitude),
-        latitude: Cesium4.Math.toDegrees(carto.latitude),
+        longitude: Cesium6.Math.toDegrees(carto.longitude),
+        latitude: Cesium6.Math.toDegrees(carto.latitude),
         height: carto.height
       };
     }
@@ -1963,7 +2224,7 @@ function matchEntityForQuery(entity, params, results) {
   });
 }
 function computeEntityCentroid(entity) {
-  const now = Cesium4.JulianDate.now();
+  const now = Cesium6.JulianDate.now();
   let positions;
   if (entity.polygon?.hierarchy) {
     const h = entity.polygon.hierarchy.getValue(now);
@@ -1976,8 +2237,8 @@ function computeEntityCentroid(entity) {
     const rect = entity.rectangle.coordinates.getValue(now);
     if (rect) {
       return {
-        longitude: Cesium4.Math.toDegrees((rect.west + rect.east) / 2),
-        latitude: Cesium4.Math.toDegrees((rect.south + rect.north) / 2),
+        longitude: Cesium6.Math.toDegrees((rect.west + rect.east) / 2),
+        latitude: Cesium6.Math.toDegrees((rect.south + rect.north) / 2),
         height: 0
       };
     }
@@ -1987,16 +2248,16 @@ function computeEntityCentroid(entity) {
   if (!positions || positions.length === 0) return void 0;
   let lonSum = 0, latSum = 0, hSum = 0;
   for (const p of positions) {
-    const c = Cesium4.Cartographic.fromCartesian(p);
-    lonSum += Cesium4.Math.toDegrees(c.longitude);
-    latSum += Cesium4.Math.toDegrees(c.latitude);
+    const c = Cesium6.Cartographic.fromCartesian(p);
+    lonSum += Cesium6.Math.toDegrees(c.longitude);
+    latSum += Cesium6.Math.toDegrees(c.latitude);
     hSum += c.height;
   }
   const n = positions.length;
   return { longitude: lonSum / n, latitude: latSum / n, height: hSum / n };
 }
 function computeEntityBbox(entity) {
-  const now = Cesium4.JulianDate.now();
+  const now = Cesium6.JulianDate.now();
   let positions;
   if (entity.polygon?.hierarchy) {
     const h = entity.polygon.hierarchy.getValue(now);
@@ -2009,10 +2270,10 @@ function computeEntityBbox(entity) {
     const rect = entity.rectangle.coordinates.getValue(now);
     if (rect) {
       return [
-        Cesium4.Math.toDegrees(rect.west),
-        Cesium4.Math.toDegrees(rect.south),
-        Cesium4.Math.toDegrees(rect.east),
-        Cesium4.Math.toDegrees(rect.north)
+        Cesium6.Math.toDegrees(rect.west),
+        Cesium6.Math.toDegrees(rect.south),
+        Cesium6.Math.toDegrees(rect.east),
+        Cesium6.Math.toDegrees(rect.north)
       ];
     }
   } else if (entity.wall?.positions) {
@@ -2021,9 +2282,9 @@ function computeEntityBbox(entity) {
   if (!positions || positions.length === 0) return void 0;
   let west = Infinity, south = Infinity, east = -Infinity, north = -Infinity;
   for (const p of positions) {
-    const c = Cesium4.Cartographic.fromCartesian(p);
-    const lon = Cesium4.Math.toDegrees(c.longitude);
-    const lat = Cesium4.Math.toDegrees(c.latitude);
+    const c = Cesium6.Cartographic.fromCartesian(p);
+    const lon = Cesium6.Math.toDegrees(c.longitude);
+    const lat = Cesium6.Math.toDegrees(c.latitude);
     if (lon < west) west = lon;
     if (lon > east) east = lon;
     if (lat < south) south = lat;
@@ -2047,7 +2308,7 @@ function detectEntityType(entity) {
   return "unknown";
 }
 function extractGraphicProperties(entity, type) {
-  const now = Cesium4.JulianDate.now();
+  const now = Cesium6.JulianDate.now();
   const props = {};
   const tryGetValue = (prop) => {
     if (prop == null) return void 0;
@@ -2076,10 +2337,10 @@ function extractGraphicProperties(entity, type) {
     if (!Array.isArray(positions) || positions.length === 0) return void 0;
     try {
       return positions.map((p) => {
-        const c = Cesium4.Cartographic.fromCartesian(p);
+        const c = Cesium6.Cartographic.fromCartesian(p);
         return [
-          Cesium4.Math.toDegrees(c.longitude),
-          Cesium4.Math.toDegrees(c.latitude),
+          Cesium6.Math.toDegrees(c.longitude),
+          Cesium6.Math.toDegrees(c.latitude),
           c.height
         ];
       });
@@ -2171,10 +2432,10 @@ function extractGraphicProperties(entity, type) {
       const rect = tryGetValue(rc.coordinates);
       if (rect && "west" in rect && "south" in rect && "east" in rect && "north" in rect) {
         props.coordinates = {
-          west: Cesium4.Math.toDegrees(rect.west),
-          south: Cesium4.Math.toDegrees(rect.south),
-          east: Cesium4.Math.toDegrees(rect.east),
-          north: Cesium4.Math.toDegrees(rect.north)
+          west: Cesium6.Math.toDegrees(rect.west),
+          south: Cesium6.Math.toDegrees(rect.south),
+          east: Cesium6.Math.toDegrees(rect.east),
+          north: Cesium6.Math.toDegrees(rect.north)
         };
       }
       props.color = extractMaterialColor(rc.material);
@@ -2217,12 +2478,12 @@ function getEntityProperties(viewer, params) {
   const type = detectEntityType(entity);
   let position;
   if (entity.position) {
-    const pos = entity.position.getValue(Cesium4.JulianDate.now());
+    const pos = entity.position.getValue(Cesium6.JulianDate.now());
     if (pos) {
-      const carto = Cesium4.Cartographic.fromCartesian(pos);
+      const carto = Cesium6.Cartographic.fromCartesian(pos);
       position = {
-        longitude: Cesium4.Math.toDegrees(carto.longitude),
-        latitude: Cesium4.Math.toDegrees(carto.latitude),
+        longitude: Cesium6.Math.toDegrees(carto.longitude),
+        latitude: Cesium6.Math.toDegrees(carto.latitude),
         height: carto.height
       };
     }
@@ -2235,7 +2496,7 @@ function getEntityProperties(viewer, params) {
     const names = entity.properties.propertyNames;
     for (const name of names) {
       try {
-        const val = entity.properties[name]?.getValue(Cesium4.JulianDate.now());
+        const val = entity.properties[name]?.getValue(Cesium6.JulianDate.now());
         properties[name] = val;
       } catch {
         properties[name] = void 0;
@@ -2245,7 +2506,7 @@ function getEntityProperties(viewer, params) {
   let description;
   if (entity.description) {
     try {
-      const desc = typeof entity.description === "string" ? entity.description : entity.description.getValue(Cesium4.JulianDate.now());
+      const desc = typeof entity.description === "string" ? entity.description : entity.description.getValue(Cesium6.JulianDate.now());
       if (typeof desc === "string") description = desc;
     } catch {
     }
@@ -2430,21 +2691,21 @@ function restoreEntityStyle(entity) {
   _highlightBackups.delete(entity);
 }
 function applyHighlight(entity, color) {
-  const mat = new Cesium4.ColorMaterialProperty(color);
-  const colorProp = new Cesium4.ConstantProperty(color);
+  const mat = new Cesium6.ColorMaterialProperty(color);
+  const colorProp = new Cesium6.ConstantProperty(color);
   if (entity.polygon) {
     entity.polygon.material = mat;
   } else if (entity.polyline) {
     entity.polyline.material = mat;
-    entity.polyline.width = new Cesium4.ConstantProperty(3);
+    entity.polyline.width = new Cesium6.ConstantProperty(3);
   } else if (entity.point) {
     entity.point.color = colorProp;
-    entity.point.pixelSize = new Cesium4.ConstantProperty(16);
+    entity.point.pixelSize = new Cesium6.ConstantProperty(16);
   } else if (entity.billboard) {
     entity.billboard.color = colorProp;
   } else if (entity.model) {
     entity.model.silhouetteColor = colorProp;
-    entity.model.silhouetteSize = new Cesium4.ConstantProperty(2);
+    entity.model.silhouetteSize = new Cesium6.ConstantProperty(2);
   } else if (entity.label) {
     entity.label.fillColor = colorProp;
   } else if (entity.box) {
@@ -2468,11 +2729,11 @@ function measure(viewer, params) {
   if (mode === "area" && positions.length < 3)
     throw new Error("At least 3 positions required for area measurement");
   const cartoPositions = positions.map(
-    ([lon, lat, alt]) => Cesium4.Cartographic.fromDegrees(lon, lat, alt ?? 0)
+    ([lon, lat, alt]) => Cesium6.Cartographic.fromDegrees(lon, lat, alt ?? 0)
   );
   if (mode === "distance") {
     const segments = [];
-    const geodesic = new Cesium4.EllipsoidGeodesic();
+    const geodesic = new Cesium6.EllipsoidGeodesic();
     for (let i = 0; i < cartoPositions.length - 1; i++) {
       geodesic.setEndPoints(cartoPositions[i], cartoPositions[i + 1]);
       segments.push(geodesic.surfaceDistance);
@@ -2480,7 +2741,7 @@ function measure(viewer, params) {
     const totalMeters = segments.reduce((a, b) => a + b, 0);
     if (showOnMap) {
       const cartesians2 = positions.map(
-        ([lon, lat, alt]) => Cesium4.Cartesian3.fromDegrees(lon, lat, alt ?? 0)
+        ([lon, lat, alt]) => Cesium6.Cartesian3.fromDegrees(lon, lat, alt ?? 0)
       );
       const measureId = id ?? `measure_${Date.now()}`;
       viewer.entities.removeById(measureId);
@@ -2490,8 +2751,8 @@ function measure(viewer, params) {
         polyline: {
           positions: cartesians2,
           width: 3,
-          material: new Cesium4.PolylineDashMaterialProperty({
-            color: Cesium4.Color.YELLOW,
+          material: new Cesium6.PolylineDashMaterialProperty({
+            color: Cesium6.Color.YELLOW,
             dashLength: 16
           }),
           clampToGround: true
@@ -2501,15 +2762,15 @@ function measure(viewer, params) {
       const mid = positions[midIdx];
       viewer.entities.add({
         id: `${measureId}_label`,
-        position: Cesium4.Cartesian3.fromDegrees(mid[0], mid[1], (mid[2] ?? 0) + 50),
+        position: Cesium6.Cartesian3.fromDegrees(mid[0], mid[1], (mid[2] ?? 0) + 50),
         label: {
           text: totalMeters >= 1e3 ? `${(totalMeters / 1e3).toFixed(2)} km` : `${totalMeters.toFixed(1)} m`,
           font: "14px sans-serif",
-          fillColor: Cesium4.Color.YELLOW,
-          outlineColor: Cesium4.Color.BLACK,
+          fillColor: Cesium6.Color.YELLOW,
+          outlineColor: Cesium6.Color.BLACK,
           outlineWidth: 2,
-          style: Cesium4.LabelStyle.FILL_AND_OUTLINE,
-          pixelOffset: new Cesium4.Cartesian2(0, -20),
+          style: Cesium6.LabelStyle.FILL_AND_OUTLINE,
+          pixelOffset: new Cesium6.Cartesian2(0, -20),
           disableDepthTestDistance: Number.POSITIVE_INFINITY
         }
       });
@@ -2523,7 +2784,7 @@ function measure(viewer, params) {
     };
   }
   const cartesians = positions.map(
-    ([lon, lat, alt]) => Cesium4.Cartesian3.fromDegrees(lon, lat, alt ?? 0)
+    ([lon, lat, alt]) => Cesium6.Cartesian3.fromDegrees(lon, lat, alt ?? 0)
   );
   const areaSqM = computeSphericalArea(cartoPositions);
   if (showOnMap) {
@@ -2533,18 +2794,18 @@ function measure(viewer, params) {
     viewer.entities.add({
       id: measureId,
       polygon: {
-        hierarchy: new Cesium4.PolygonHierarchy(cartesians),
-        material: Cesium4.Color.YELLOW.withAlpha(0.3),
+        hierarchy: new Cesium6.PolygonHierarchy(cartesians),
+        material: Cesium6.Color.YELLOW.withAlpha(0.3),
         outline: true,
-        outlineColor: Cesium4.Color.YELLOW,
+        outlineColor: Cesium6.Color.YELLOW,
         outlineWidth: 2
       }
     });
-    const center = Cesium4.BoundingSphere.fromPoints(cartesians).center;
-    const centerCarto = Cesium4.Cartographic.fromCartesian(center);
+    const center = Cesium6.BoundingSphere.fromPoints(cartesians).center;
+    const centerCarto = Cesium6.Cartographic.fromCartesian(center);
     viewer.entities.add({
       id: `${measureId}_label`,
-      position: Cesium4.Cartesian3.fromRadians(
+      position: Cesium6.Cartesian3.fromRadians(
         centerCarto.longitude,
         centerCarto.latitude,
         centerCarto.height + 50
@@ -2552,10 +2813,10 @@ function measure(viewer, params) {
       label: {
         text: areaSqM >= 1e6 ? `${(areaSqM / 1e6).toFixed(3)} km\xB2` : `${areaSqM.toFixed(1)} m\xB2`,
         font: "14px sans-serif",
-        fillColor: Cesium4.Color.YELLOW,
-        outlineColor: Cesium4.Color.BLACK,
+        fillColor: Cesium6.Color.YELLOW,
+        outlineColor: Cesium6.Color.BLACK,
         outlineWidth: 2,
-        style: Cesium4.LabelStyle.FILL_AND_OUTLINE,
+        style: Cesium6.LabelStyle.FILL_AND_OUTLINE,
         disableDepthTestDistance: Number.POSITIVE_INFINITY
       }
     });
@@ -2589,8 +2850,8 @@ function playTrajectory(viewer, params) {
   } = params;
   const entityId = id ?? `trajectory_${Date.now()}`;
   const totalPoints = coordinates.length;
-  const startTime = Cesium4.JulianDate.now();
-  const stopTime = Cesium4.JulianDate.addSeconds(startTime, durationSeconds, new Cesium4.JulianDate());
+  const startTime = Cesium6.JulianDate.now();
+  const stopTime = Cesium6.JulianDate.addSeconds(startTime, durationSeconds, new Cesium6.JulianDate());
   const segDists = [0];
   for (let i = 1; i < totalPoints; i++) {
     const [lon0, lat0] = coordinates[i - 1];
@@ -2602,32 +2863,32 @@ function playTrajectory(viewer, params) {
     segDists.push(segDists[i - 1] + dist);
   }
   const totalDist = segDists[totalPoints - 1];
-  const positionProperty = new Cesium4.SampledPositionProperty();
+  const positionProperty = new Cesium6.SampledPositionProperty();
   positionProperty.setInterpolationOptions({
     interpolationDegree: 1,
     // Cesium 1.143's declaration omits runtime fields from this namespace.
-    interpolationAlgorithm: Cesium4.LinearApproximation
+    interpolationAlgorithm: Cesium6.LinearApproximation
   });
   for (let i = 0; i < totalPoints; i++) {
     const fraction = totalDist > 0 ? segDists[i] / totalDist : i / (totalPoints - 1);
-    const time = Cesium4.JulianDate.addSeconds(startTime, fraction * durationSeconds, new Cesium4.JulianDate());
+    const time = Cesium6.JulianDate.addSeconds(startTime, fraction * durationSeconds, new Cesium6.JulianDate());
     const coord = coordinates[i];
     const lon = coord[0];
     const lat = coord[1];
     const alt = coord.length > 2 ? coord[2] ?? 0 : 0;
-    positionProperty.addSample(time, Cesium4.Cartesian3.fromDegrees(lon, lat, alt));
+    positionProperty.addSample(time, Cesium6.Cartesian3.fromDegrees(lon, lat, alt));
   }
   const pathPositions = coordinates.map(
-    (c) => Cesium4.Cartesian3.fromDegrees(c[0], c[1], c.length > 2 ? c[2] ?? 0 : 0)
+    (c) => Cesium6.Cartesian3.fromDegrees(c[0], c[1], c.length > 2 ? c[2] ?? 0 : 0)
   );
   const trailEntity = viewer.entities.add({
     id: `${entityId}_trail`,
     polyline: {
       positions: pathPositions,
       width: 2,
-      material: new Cesium4.PolylineGlowMaterialProperty({
+      material: new Cesium6.PolylineGlowMaterialProperty({
         glowPower: 0.2,
-        color: Cesium4.Color.CYAN.withAlpha(0.6)
+        color: Cesium6.Color.CYAN.withAlpha(0.6)
       }),
       clampToGround: true
     }
@@ -2635,38 +2896,38 @@ function playTrajectory(viewer, params) {
   const movingEntity = viewer.entities.add({
     id: entityId,
     position: positionProperty,
-    orientation: new Cesium4.VelocityOrientationProperty(positionProperty),
+    orientation: new Cesium6.VelocityOrientationProperty(positionProperty),
     point: {
       pixelSize: 12,
-      color: Cesium4.Color.fromCssColorString("#F59E0B"),
-      outlineColor: Cesium4.Color.WHITE,
+      color: Cesium6.Color.fromCssColorString("#F59E0B"),
+      outlineColor: Cesium6.Color.WHITE,
       outlineWidth: 2
     },
     path: {
       leadTime: 0,
       trailTime: trailSeconds,
       width: 4,
-      material: new Cesium4.PolylineGlowMaterialProperty({
+      material: new Cesium6.PolylineGlowMaterialProperty({
         glowPower: 0.3,
-        color: Cesium4.Color.fromCssColorString("#F59E0B")
+        color: Cesium6.Color.fromCssColorString("#F59E0B")
       })
     },
     label: label ? {
       text: label,
       font: "14px sans-serif",
-      fillColor: Cesium4.Color.WHITE,
-      outlineColor: Cesium4.Color.BLACK,
+      fillColor: Cesium6.Color.WHITE,
+      outlineColor: Cesium6.Color.BLACK,
       outlineWidth: 2,
-      style: Cesium4.LabelStyle.FILL_AND_OUTLINE,
-      pixelOffset: new Cesium4.Cartesian2(0, -24),
-      verticalOrigin: Cesium4.VerticalOrigin.BOTTOM
+      style: Cesium6.LabelStyle.FILL_AND_OUTLINE,
+      pixelOffset: new Cesium6.Cartesian2(0, -24),
+      verticalOrigin: Cesium6.VerticalOrigin.BOTTOM
     } : void 0
   });
   const clock = viewer.clock;
   clock.startTime = startTime.clone();
   clock.stopTime = stopTime.clone();
   clock.currentTime = startTime.clone();
-  clock.clockRange = Cesium4.ClockRange.LOOP_STOP;
+  clock.clockRange = Cesium6.ClockRange.LOOP_STOP;
   clock.multiplier = 1;
   clock.shouldAnimate = true;
   if (viewer.timeline) {
@@ -2680,8 +2941,8 @@ function playTrajectory(viewer, params) {
   const east = Math.max(...lons) + pad;
   const north = Math.max(...lats) + pad;
   viewer.camera.flyTo({
-    destination: Cesium4.Rectangle.fromDegrees(west, south, east, north),
-    orientation: { heading: 0, pitch: Cesium4.Math.toRadians(-90), roll: 0 },
+    destination: Cesium6.Rectangle.fromDegrees(west, south, east, north),
+    orientation: { heading: 0, pitch: Cesium6.Math.toRadians(-90), roll: 0 },
     duration: 1.5
   });
   const stop = () => {
@@ -2702,11 +2963,11 @@ function playTrajectory(viewer, params) {
 function lookAtTransform(viewer, params) {
   const { longitude, latitude, height = 0, heading = 0, pitch = -45, range = 1e3 } = params;
   validateCoordinate(longitude, latitude, height);
-  const center = Cesium4.Cartesian3.fromDegrees(longitude, latitude, height);
-  const transform = Cesium4.Transforms.eastNorthUpToFixedFrame(center);
-  const hpr = new Cesium4.HeadingPitchRange(
-    Cesium4.Math.toRadians(heading),
-    Cesium4.Math.toRadians(pitch),
+  const center = Cesium6.Cartesian3.fromDegrees(longitude, latitude, height);
+  const transform = Cesium6.Transforms.eastNorthUpToFixedFrame(center);
+  const hpr = new Cesium6.HeadingPitchRange(
+    Cesium6.Math.toRadians(heading),
+    Cesium6.Math.toRadians(pitch),
     range
   );
   viewer.camera.lookAtTransform(transform, hpr);
@@ -2742,7 +3003,7 @@ function setCameraOptions(viewer, params) {
   }
 }
 function addBillboard(viewer, params) {
-  const position = Cesium4.Cartesian3.fromDegrees(params.longitude, params.latitude, params.height ?? 0);
+  const position = Cesium6.Cartesian3.fromDegrees(params.longitude, params.latitude, params.height ?? 0);
   return viewer.entities.add({
     name: params.name,
     position,
@@ -2750,21 +3011,21 @@ function addBillboard(viewer, params) {
       image: params.image,
       scale: params.scale ?? 1,
       color: params.color ? parseColor(params.color) : void 0,
-      pixelOffset: new Cesium4.Cartesian2(params.pixelOffset?.x ?? 0, params.pixelOffset?.y ?? 0),
-      horizontalOrigin: Cesium4.HorizontalOrigin[params.horizontalOrigin ?? "CENTER"],
-      verticalOrigin: Cesium4.VerticalOrigin[params.verticalOrigin ?? "CENTER"],
-      heightReference: Cesium4.HeightReference[params.heightReference ?? "NONE"],
+      pixelOffset: new Cesium6.Cartesian2(params.pixelOffset?.x ?? 0, params.pixelOffset?.y ?? 0),
+      horizontalOrigin: Cesium6.HorizontalOrigin[params.horizontalOrigin ?? "CENTER"],
+      verticalOrigin: Cesium6.VerticalOrigin[params.verticalOrigin ?? "CENTER"],
+      heightReference: Cesium6.HeightReference[params.heightReference ?? "NONE"],
       disableDepthTestDistance: Number.POSITIVE_INFINITY
     }
   });
 }
 function addBox(viewer, params) {
-  const position = Cesium4.Cartesian3.fromDegrees(params.longitude, params.latitude, params.height ?? 0);
+  const position = Cesium6.Cartesian3.fromDegrees(params.longitude, params.latitude, params.height ?? 0);
   const opts = {
     name: params.name,
     position,
     box: {
-      dimensions: new Cesium4.Cartesian3(
+      dimensions: new Cesium6.Cartesian3(
         params.dimensions.width,
         params.dimensions.length,
         params.dimensions.height
@@ -2773,7 +3034,7 @@ function addBox(viewer, params) {
       outline: params.outline ?? true,
       outlineColor: params.outlineColor ? parseColor(params.outlineColor) : void 0,
       fill: params.fill ?? true,
-      heightReference: params.heightReference ? Cesium4.HeightReference[params.heightReference] : void 0
+      heightReference: params.heightReference ? Cesium6.HeightReference[params.heightReference] : void 0
     }
   };
   if (params.orientation) {
@@ -2786,10 +3047,10 @@ function addCorridor(viewer, params) {
   return viewer.entities.add({
     name: params.name,
     corridor: {
-      positions: Cesium4.Cartesian3.fromDegreesArrayHeights(posArray),
+      positions: Cesium6.Cartesian3.fromDegreesArrayHeights(posArray),
       width: params.width,
       material: resolveMaterial(params.material),
-      cornerType: params.cornerType ? Cesium4.CornerType[params.cornerType] : Cesium4.CornerType.ROUNDED,
+      cornerType: params.cornerType ? Cesium6.CornerType[params.cornerType] : Cesium6.CornerType.ROUNDED,
       height: params.height,
       extrudedHeight: params.extrudedHeight,
       outline: params.outline ?? false,
@@ -2799,7 +3060,7 @@ function addCorridor(viewer, params) {
   });
 }
 function addCylinder(viewer, params) {
-  const position = Cesium4.Cartesian3.fromDegrees(params.longitude, params.latitude, params.height ?? 0);
+  const position = Cesium6.Cartesian3.fromDegrees(params.longitude, params.latitude, params.height ?? 0);
   const opts = {
     name: params.name,
     position,
@@ -2821,7 +3082,7 @@ function addCylinder(viewer, params) {
   return viewer.entities.add(opts);
 }
 function addEllipse(viewer, params) {
-  const position = Cesium4.Cartesian3.fromDegrees(params.longitude, params.latitude, params.height ?? 0);
+  const position = Cesium6.Cartesian3.fromDegrees(params.longitude, params.latitude, params.height ?? 0);
   return viewer.entities.add({
     name: params.name,
     position,
@@ -2844,7 +3105,7 @@ function addRectangle(viewer, params) {
   return viewer.entities.add({
     name: params.name,
     rectangle: {
-      coordinates: Cesium4.Rectangle.fromDegrees(params.west, params.south, params.east, params.north),
+      coordinates: Cesium6.Rectangle.fromDegrees(params.west, params.south, params.east, params.north),
       material: resolveMaterial(params.material),
       height: params.height,
       extrudedHeight: params.extrudedHeight,
@@ -2861,7 +3122,7 @@ function addWall(viewer, params) {
   return viewer.entities.add({
     name: params.name,
     wall: {
-      positions: Cesium4.Cartesian3.fromDegreesArrayHeights(posArray),
+      positions: Cesium6.Cartesian3.fromDegreesArrayHeights(posArray),
       minimumHeights: params.minimumHeights,
       maximumHeights: params.maximumHeights,
       material: resolveMaterial(params.material),
@@ -2886,44 +3147,44 @@ function createAnimation(viewer, params, animations) {
   if (!waypoints || waypoints.length < 2) {
     throw new Error("Animation requires at least 2 waypoints");
   }
-  const positionProperty = new Cesium4.SampledPositionProperty();
+  const positionProperty = new Cesium6.SampledPositionProperty();
   for (const wp of waypoints) {
-    const time = Cesium4.JulianDate.fromIso8601(wp.time);
-    const position = Cesium4.Cartesian3.fromDegrees(wp.longitude, wp.latitude, wp.height ?? 0);
+    const time = Cesium6.JulianDate.fromIso8601(wp.time);
+    const position = Cesium6.Cartesian3.fromDegrees(wp.longitude, wp.latitude, wp.height ?? 0);
     positionProperty.addSample(time, position);
   }
   positionProperty.setInterpolationOptions({
     interpolationDegree: 2,
     // Cesium 1.143's declaration omits runtime fields from this namespace.
-    interpolationAlgorithm: Cesium4.LagrangePolynomialApproximation
+    interpolationAlgorithm: Cesium6.LagrangePolynomialApproximation
   });
   const modelUri = resolveModelUri(params.modelUri);
   const entity = viewer.entities.add({
     name,
     position: positionProperty,
-    orientation: new Cesium4.VelocityOrientationProperty(positionProperty),
+    orientation: new Cesium6.VelocityOrientationProperty(positionProperty),
     model: modelUri ? {
       uri: modelUri,
       minimumPixelSize: 64,
       maximumScale: 200
     } : void 0,
-    path: showPath ? new Cesium4.PathGraphics({
+    path: showPath ? new Cesium6.PathGraphics({
       width: pathWidth,
-      material: new Cesium4.PolylineGlowMaterialProperty({
+      material: new Cesium6.PolylineGlowMaterialProperty({
         glowPower: 0.1,
         color: parseColor(pathColor)
       }),
       leadTime: pathLeadTime,
       trailTime: pathTrailTime
     }) : void 0,
-    point: !modelUri ? { pixelSize: 10, color: Cesium4.Color.RED } : void 0
+    point: !modelUri ? { pixelSize: 10, color: Cesium6.Color.RED } : void 0
   });
-  const startTime = Cesium4.JulianDate.fromIso8601(waypoints[0].time);
-  const stopTime = Cesium4.JulianDate.fromIso8601(waypoints[waypoints.length - 1].time);
+  const startTime = Cesium6.JulianDate.fromIso8601(waypoints[0].time);
+  const stopTime = Cesium6.JulianDate.fromIso8601(waypoints[waypoints.length - 1].time);
   viewer.clock.startTime = startTime.clone();
   viewer.clock.stopTime = stopTime.clone();
   viewer.clock.currentTime = startTime.clone();
-  viewer.clock.clockRange = Cesium4.ClockRange.LOOP_STOP;
+  viewer.clock.clockRange = Cesium6.ClockRange.LOOP_STOP;
   viewer.clock.multiplier = multiplier;
   viewer.clock.shouldAnimate = shouldAnimate;
   animations.set(entity.id, { startTime, stopTime });
@@ -2946,8 +3207,8 @@ function listAnimations(viewer, animations) {
     result.push({
       entityId,
       name: entity?.name,
-      startTime: Cesium4.JulianDate.toIso8601(info.startTime),
-      stopTime: Cesium4.JulianDate.toIso8601(info.stopTime),
+      startTime: Cesium6.JulianDate.toIso8601(info.startTime),
+      stopTime: Cesium6.JulianDate.toIso8601(info.stopTime),
       exists: !!entity
     });
   }
@@ -2956,16 +3217,16 @@ function listAnimations(viewer, animations) {
 function updateAnimationPath(viewer, params) {
   const entity = viewer.entities.getById(params.entityId);
   if (!entity?.path) return false;
-  if (params.width !== void 0) entity.path.width = new Cesium4.ConstantProperty(params.width);
+  if (params.width !== void 0) entity.path.width = new Cesium6.ConstantProperty(params.width);
   if (params.color !== void 0) {
-    entity.path.material = new Cesium4.PolylineGlowMaterialProperty({
+    entity.path.material = new Cesium6.PolylineGlowMaterialProperty({
       glowPower: 0.1,
       color: parseColor(params.color)
     });
   }
-  if (params.leadTime !== void 0) entity.path.leadTime = new Cesium4.ConstantProperty(params.leadTime);
-  if (params.trailTime !== void 0) entity.path.trailTime = new Cesium4.ConstantProperty(params.trailTime);
-  if (params.show !== void 0) entity.path.show = new Cesium4.ConstantProperty(params.show);
+  if (params.leadTime !== void 0) entity.path.leadTime = new Cesium6.ConstantProperty(params.leadTime);
+  if (params.trailTime !== void 0) entity.path.trailTime = new Cesium6.ConstantProperty(params.trailTime);
+  if (params.show !== void 0) entity.path.show = new Cesium6.ConstantProperty(params.show);
   return true;
 }
 function trackEntity(viewer, params) {
@@ -2976,9 +3237,9 @@ function trackEntity(viewer, params) {
     if (params.heading !== void 0 || params.pitch !== void 0 || params.range !== void 0) {
       const position = entity.position?.getValue(viewer.clock.currentTime);
       if (position) {
-        const hpr = new Cesium4.HeadingPitchRange(
-          Cesium4.Math.toRadians(params.heading ?? 0),
-          Cesium4.Math.toRadians(params.pitch ?? -30),
+        const hpr = new Cesium6.HeadingPitchRange(
+          Cesium6.Math.toRadians(params.heading ?? 0),
+          Cesium6.Math.toRadians(params.pitch ?? -30),
           params.range ?? 500
         );
         viewer.camera.lookAt(position, hpr);
@@ -2991,15 +3252,15 @@ function trackEntity(viewer, params) {
 function controlClock(viewer, params) {
   switch (params.action) {
     case "configure":
-      if (params.startTime) viewer.clock.startTime = Cesium4.JulianDate.fromIso8601(params.startTime);
-      if (params.stopTime) viewer.clock.stopTime = Cesium4.JulianDate.fromIso8601(params.stopTime);
-      if (params.currentTime) viewer.clock.currentTime = Cesium4.JulianDate.fromIso8601(params.currentTime);
+      if (params.startTime) viewer.clock.startTime = Cesium6.JulianDate.fromIso8601(params.startTime);
+      if (params.stopTime) viewer.clock.stopTime = Cesium6.JulianDate.fromIso8601(params.stopTime);
+      if (params.currentTime) viewer.clock.currentTime = Cesium6.JulianDate.fromIso8601(params.currentTime);
       if (params.multiplier !== void 0) viewer.clock.multiplier = params.multiplier;
       if (params.shouldAnimate !== void 0) viewer.clock.shouldAnimate = params.shouldAnimate;
-      if (params.clockRange) viewer.clock.clockRange = Cesium4.ClockRange[params.clockRange];
+      if (params.clockRange) viewer.clock.clockRange = Cesium6.ClockRange[params.clockRange];
       break;
     case "setTime":
-      if (params.time) viewer.clock.currentTime = Cesium4.JulianDate.fromIso8601(params.time);
+      if (params.time) viewer.clock.currentTime = Cesium6.JulianDate.fromIso8601(params.time);
       break;
     case "setMultiplier":
       if (params.multiplier !== void 0) viewer.clock.multiplier = params.multiplier;
@@ -3061,9 +3322,9 @@ function setPostProcess(viewer, params) {
   if (params.fxaa !== void 0) stages.fxaa.enabled = params.fxaa;
 }
 var EDGE_MODE_MAP = {
-  surfaces_only: Cesium4.EdgeDisplayMode.SURFACES_ONLY,
-  surfaces_and_edges: Cesium4.EdgeDisplayMode.SURFACES_AND_EDGES,
-  edges_only: Cesium4.EdgeDisplayMode.EDGES_ONLY
+  surfaces_only: Cesium6.EdgeDisplayMode.SURFACES_ONLY,
+  surfaces_and_edges: Cesium6.EdgeDisplayMode.SURFACES_AND_EDGES,
+  edges_only: Cesium6.EdgeDisplayMode.EDGES_ONLY
 };
 function setEdgeDisplayMode(viewer, layerManager, params) {
   const mode = EDGE_MODE_MAP[params.mode];
@@ -3081,7 +3342,7 @@ function setEdgeDisplayMode(viewer, layerManager, params) {
     const primitives = viewer.scene.primitives;
     for (let i = 0; i < primitives.length; i++) {
       const p = primitives.get(i);
-      if (p instanceof Cesium4.Cesium3DTileset) {
+      if (p instanceof Cesium6.Cesium3DTileset) {
         p.edgeDisplayMode = mode;
         applied++;
       }
@@ -3150,84 +3411,6 @@ var animationExecutors = {
     return { success: true, message: "Globe lighting updated" };
   }
 };
-function worldPosition(position) {
-  if (!Array.isArray(position) || !Number.isFinite(position[0]) || Math.abs(position[0]) > 180 || !Number.isFinite(position[1]) || Math.abs(position[1]) > 90 || !Number.isFinite(position[2] ?? 0)) throw new Error("Invalid geographic position");
-  return Cesium4.Cartesian3.fromDegrees(position[0], position[1], position[2] ?? 0);
-}
-function geographicPosition(position) {
-  const geo = Cesium4.Cartographic.fromCartesian(position);
-  if (!geo || !Number.isFinite(geo.height)) throw new Error("Invalid snapped position");
-  return [Cesium4.Math.toDegrees(geo.longitude), Cesium4.Math.toDegrees(geo.latitude), geo.height];
-}
-var blendModes = { opaque: Cesium4.BlendOption.OPAQUE, translucent: Cesium4.BlendOption.TRANSLUCENT };
-function updateVectorCollection(viewer, manager, params) {
-  const source = manager.getCesiumRefs(params.layerId)?.primitive;
-  if (!source || !(source instanceof Cesium4.GeoJsonPrimitive)) throw new Error("Batch edits require an owned GeoJSON primitive layer, not streamed server tiles");
-  const collection = source[params.collection];
-  if (!collection) throw new Error(`Layer has no ${params.collection} collection`);
-  const offset = params.primitiveOffset ?? 0;
-  const count = params.primitiveCount ?? collection.primitiveCount - offset;
-  if (!Number.isSafeInteger(offset) || !Number.isSafeInteger(count) || offset < 0 || count < 1 || offset + count > collection.primitiveCount) throw new Error("Invalid vector primitive range");
-  if (params.blendOption !== void 0 && !(params.blendOption in blendModes)) throw new Error("Invalid vector blend mode");
-  let positions;
-  if (params.positions) {
-    const constructors = { points: Cesium4.BufferPoint, polylines: Cesium4.BufferPolyline, polygons: Cesium4.BufferPolygon };
-    const view = new constructors[params.collection]();
-    let vertices = 0;
-    for (let i = offset; i < offset + count; i++) vertices += collection.get(i, view).vertexCount ?? 1;
-    if (params.positions.length !== vertices) throw new Error(`Vertex count must remain ${vertices}; topology cannot change in a batch position update`);
-    const inverse = Cesium4.Matrix4.inverse(collection.modelMatrix, new Cesium4.Matrix4());
-    positions = new Float64Array(params.positions.flatMap((position) => {
-      const local = Cesium4.Matrix4.multiplyByPoint(inverse, worldPosition(position), new Cesium4.Cartesian3());
-      return [local.x, local.y, local.z];
-    }));
-  }
-  if (positions) collection.setPositions(positions, offset, count);
-  if (params.blendOption !== void 0) collection.blendOption = blendModes[params.blendOption];
-  viewer.scene.requestRender();
-  return { layerId: params.layerId, collection: params.collection, updatedPrimitives: positions ? count : 0, primitiveOffset: offset, blendOption: params.blendOption ?? (collection.blendOption === Cesium4.BlendOption.OPAQUE ? "opaque" : "translucent") };
-}
-function setTilesetOptions(viewer, manager, params) {
-  const tileset = manager.getCesiumRefs(params.layerId)?.tileset;
-  if (!tileset) throw new Error("Managed 3D Tiles layer not found");
-  for (const key of ["cacheBytes", "maximumCacheOverflowBytes", "maximumScreenSpaceError"]) {
-    if (params[key] !== void 0 && (!Number.isFinite(params[key]) || params[key] < 0)) throw new Error(`Invalid ${key}`);
-  }
-  if (params.vectorBlendOption !== void 0 && !(params.vectorBlendOption in blendModes)) throw new Error("Invalid vector blend mode");
-  for (const key of ["cacheBytes", "maximumCacheOverflowBytes", "maximumScreenSpaceError"]) if (params[key] !== void 0) tileset[key] = params[key];
-  if (params.vectorBlendOption !== void 0) tileset.vectorBlendOption = blendModes[params.vectorBlendOption];
-  if (params.pointCloudBackFaceCulling !== void 0) tileset.pointCloudShading.backFaceCulling = params.pointCloudBackFaceCulling;
-  if (params.dynamicEnvironmentMapEnabled !== void 0) tileset.environmentMapManager.enabled = params.dynamicEnvironmentMapEnabled;
-  viewer.scene.requestRender();
-  return { layerId: params.layerId, cacheBytes: tileset.cacheBytes, maximumCacheOverflowBytes: tileset.maximumCacheOverflowBytes, maximumScreenSpaceError: tileset.maximumScreenSpaceError, vectorBlendOption: tileset.vectorBlendOption === Cesium4.BlendOption.OPAQUE ? "opaque" : "translucent" };
-}
-function snap(viewer, params) {
-  const canvas = viewer.scene.canvas;
-  if (params.x < 0 || params.y < 0 || params.x >= canvas.clientWidth || params.y >= canvas.clientHeight) throw new Error("Snap pixel is outside the canvas (CSS pixels)");
-  return viewer.scene.snap(new Cesium4.Cartesian2(params.x, params.y), { width: params.width ?? 25 });
-}
-function snapToGeometry(viewer, params) {
-  const hit = snap(viewer, params);
-  if (!hit) return { snapped: false };
-  return { snapped: true, isEdge: hit.isEdge, position: geographicPosition(hit.position), ...hit.surfacePosition ? { surfacePosition: geographicPosition(hit.surfacePosition) } : {} };
-}
-function measureSnappedDistance(viewer, params) {
-  const hits = params.points.map(([x, y]) => snap(viewer, { x, y, width: params.width }));
-  if (!hits[0] || !hits[1]) throw new Error("Both measurement points must snap to actual geometry; no approximate distance was produced");
-  return { value: Cesium4.Cartesian3.distance(hits[0].position, hits[1].position), unit: "m", method: "3d-straight-line", positions: hits.map((hit) => geographicPosition(hit.position)), snapped: true };
-}
-function setClippingPolygons(viewer, manager, params) {
-  const target = params.layerId ? manager.getCesiumRefs(params.layerId)?.tileset : viewer.scene.globe;
-  if (!target) throw new Error("Clipping target not found");
-  if (!params.clear && !params.polygons?.length) throw new Error("Provide clipping polygons or clear=true");
-  if (!params.clear && !Cesium4.ClippingPolygonCollection.isSupported(viewer.scene)) throw new Error("Clipping polygons require WebGL 2");
-  const polygons = params.clear ? void 0 : new Cesium4.ClippingPolygonCollection({ enabled: params.enabled ?? true, inverse: params.inverse ?? false, polygons: params.polygons.map((polygon) => new Cesium4.ClippingPolygon({ positions: polygon.positions.map(worldPosition), holes: polygon.holes?.map((ring) => ring.map(worldPosition)) })) });
-  target.clippingPolygons = polygons;
-  viewer.scene.requestRender();
-  return { target: params.layerId ?? "globe", polygons: polygons?.length ?? 0, cleared: !!params.clear, inverse: polygons?.inverse ?? false };
-}
-
-// src/commands/bim.ts
 function context(manager, layerId) {
   const refs = manager.getCesiumRefs(layerId);
   if (!refs?.tileset || !Number.isSafeInteger(refs.ionAssetId) || refs.ionAssetId <= 0) {
@@ -3253,16 +3436,24 @@ function filterText(filter) {
 }
 async function request(manager, layerId, path, query, signal, versioned = true) {
   const refs = context(manager, layerId);
+  const data = await ionAssetRequest(refs.ionAssetId, path, query, signal, versioned);
+  unchanged(manager, layerId, refs, signal);
+  return data;
+}
+async function ionAssetRequest(assetId, path, query, signal, versioned = true) {
   signal?.throwIfAborted();
-  const server = Cesium4.Ion.defaultServer;
+  const server = Cesium6.Ion.defaultServer;
   const base = new URL(typeof server === "string" ? server : server.url);
   const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(base.hostname);
   if (base.username || base.password || base.search || base.hash || !(base.protocol === "https:" || base.protocol === "http:" && loopback)) throw new Error("Invalid ion server URL");
   if (!base.pathname.endsWith("/")) base.pathname += "/";
-  const url = new URL(`${versioned ? "v1/" : ""}assets/${refs.ionAssetId}/${path}`, base);
+  const url = new URL(`${versioned ? "v1/" : ""}assets/${assetId}/${path}`, base);
   for (const [key, value] of Object.entries(query)) if (value !== void 0) url.searchParams.set(key, String(value));
-  const token = Cesium4.Ion.defaultAccessToken;
+  const token = Cesium6.Ion.defaultAccessToken;
   if (!token) throw new Error("Configure an ion access token with read permission before querying BIM elements");
+  return readIonJson(url, token, signal);
+}
+async function readIonJson(url, token, signal) {
   let response;
   try {
     response = await fetch(url.href, {
@@ -3276,7 +3467,7 @@ async function request(manager, layerId, path, query, signal, versioned = true) 
     signal?.throwIfAborted();
     throw new Error("ion BIM request failed or timed out; check network access and asset permissions");
   }
-  unchanged(manager, layerId, refs, signal);
+  signal?.throwIfAborted();
   if (!response.ok) throw new Error(`ion BIM request failed (HTTP ${response.status}); verify asset database support and token read permission`);
   const reader = response.body?.getReader();
   if (!reader) throw new Error("Empty ion BIM response");
@@ -3292,7 +3483,7 @@ async function request(manager, layerId, path, query, signal, versioned = true) 
     }
     chunks.push(value);
   }
-  unchanged(manager, layerId, refs, signal);
+  signal?.throwIfAborted();
   const bytes = new Uint8Array(length);
   let offset = 0;
   for (const chunk of chunks) {
@@ -3308,13 +3499,65 @@ async function request(manager, layerId, path, query, signal, versioned = true) 
   if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("Invalid ion BIM response");
   return data;
 }
-async function queryBimElements(manager, params, signal) {
-  if (!Number.isSafeInteger(params.top ?? 100) || (params.top ?? 100) < 1 || (params.top ?? 100) > 1e3) throw new Error("BIM page size must be 1\u20131000");
-  const data = await request(manager, params.layerId, "elements", { top: params.top ?? 100, continuationToken: params.continuationToken, filter: filterText(params.filter) }, signal);
+function pageQuery(params) {
+  const { top = 100, continuationToken } = params;
+  if (!Number.isSafeInteger(top) || top < 1 || top > 1e3) throw new Error("BIM page size must be 1\u20131000");
+  if (continuationToken !== void 0 && (typeof continuationToken !== "string" || !continuationToken || continuationToken.length > 8192)) throw new Error("Invalid BIM cursor");
+  return { top, continuationToken };
+}
+function pageResult(params, data, map) {
   if (!Array.isArray(data.items) || data.items.length > (params.top ?? 100)) throw new Error("Invalid BIM element page");
-  if (data.continuationToken !== void 0 && typeof data.continuationToken !== "string") throw new Error("Invalid BIM continuation token");
+  if (data.continuationToken != null && typeof data.continuationToken !== "string") throw new Error("Invalid BIM continuation token");
   if (data.total != null && (!Number.isSafeInteger(data.total) || data.total < 0)) throw new Error("Invalid BIM element total");
-  return { layerId: params.layerId, items: data.items.map((item) => ({ ...item, id: elementId(item.id) })), total: data.total ?? null, ...data.continuationToken ? { continuationToken: data.continuationToken } : {} };
+  return { layerId: params.layerId, items: data.items.map(map), total: data.total ?? null, ...data.continuationToken ? { continuationToken: data.continuationToken } : {} };
+}
+function validKey(key) {
+  return typeof key === "string" && key.trim().length > 0 && key.length <= 500;
+}
+function validType(type) {
+  return type === "number" || type === "string" || type === "boolean";
+}
+async function getBimPropertyIndexStatus(manager, params, signal) {
+  const { status, requestedAt, updatedAt } = await request(manager, params.layerId, "elements/property-index", {}, signal);
+  if (typeof status !== "string" || !status) throw new Error("Invalid BIM index status");
+  return { layerId: params.layerId, status, requestedAt, updatedAt };
+}
+async function listBimProperties(manager, params, signal) {
+  const data = await request(manager, params.layerId, "elements/properties", pageQuery(params), signal);
+  return pageResult(params, data, ({ propertyKey, type }) => {
+    if (!validKey(propertyKey) || !validType(type)) throw new Error("Invalid BIM property definition");
+    return { propertyKey, type };
+  });
+}
+async function listBimPropertyValues(manager, params, signal) {
+  const { propertyKey, type } = params;
+  if (!validKey(propertyKey) || !validType(type)) throw new Error("Supply a property key and type from listBimProperties");
+  const data = await request(manager, params.layerId, "elements/properties/values", { ...pageQuery(params), propertyKey, type }, signal);
+  return { propertyKey, type, ...pageResult(params, data, ({ value, displayValue, units }) => {
+    if (value != null && typeof value !== type) throw new Error("Unexpected BIM property value type");
+    return { value, displayValue, units: units ?? null };
+  }) };
+}
+async function listBimRevisions(manager, params, signal) {
+  const { layerId, page = 1, limit = 100 } = params;
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 1e3 || !Number.isSafeInteger(page) || page < 1) throw new Error("Invalid BIM revision page or limit");
+  const data = await request(manager, layerId, "tileset-revisions", { page, limit }, signal);
+  if (!Array.isArray(data.items) || data.items.length > limit) throw new Error("Invalid ion revision list");
+  const items = data.items.map(({ assetId, name, creationTimestamp }) => {
+    if (!Number.isSafeInteger(assetId) || assetId < 1) throw new Error("Invalid revision asset ID");
+    return { assetId, name, creationTimestamp };
+  });
+  return { layerId, page, items };
+}
+async function queryBimElements(manager, params, signal) {
+  const keys = params.includeProperties;
+  if (keys !== void 0 && (!Array.isArray(keys) || keys.length > 20 || !keys.every(validKey) || new Set(keys).size !== keys.length)) throw new Error("Supply up to 20 unique property keys");
+  const data = await request(manager, params.layerId, "elements", {
+    ...pageQuery(params),
+    filter: filterText(params.filter),
+    includeProperties: keys?.length ? JSON.stringify(keys) : void 0
+  }, signal);
+  return pageResult(params, data, (item) => ({ ...item, id: elementId(item.id) }));
 }
 async function getBimElement(manager, params, signal) {
   const id = elementId(params.elementId);
@@ -3343,15 +3586,15 @@ async function getBimElementParents(manager, params, signal) {
 async function snapBimElement(viewer, manager, params, signal) {
   const refs = context(manager, params.layerId);
   const id = elementId(params.elementId);
-  if (!Cesium4.Matrix4.equals(refs.tileset.modelMatrix, Cesium4.Matrix4.IDENTITY)) throw new Error("Server snapping requires untransformed ion geometry; reset heightOffset/modelMatrix");
+  if (!Cesium6.Matrix4.equals(refs.tileset.modelMatrix, Cesium6.Matrix4.IDENTITY)) throw new Error("Server snapping requires untransformed ion geometry; reset heightOffset/modelMatrix");
   signal = signal ? AbortSignal.any([signal, AbortSignal.timeout(2e4)]) : AbortSignal.timeout(2e4);
   const data = await request(manager, params.layerId, "ecef", {}, signal, false);
   const values = data.ecefTransform?.flat();
   if (!Array.isArray(values) || values.length !== 16 || !values.every(Number.isFinite)) throw new Error("BIM asset has no valid ECEF transform for precise snapping");
-  const server = Cesium4.Ion.defaultServer;
+  const server = Cesium6.Ion.defaultServer;
   const base = typeof server === "string" ? server : server.url;
-  const resource = new Cesium4.Resource({ url: new URL(`assets/${refs.ionAssetId}/`, base.endsWith("/") ? base : base + "/").href, headers: { Authorization: `Bearer ${Cesium4.Ion.defaultAccessToken}` } });
-  const service = new Cesium4.IonSnapService({ assetId: refs.ionAssetId, resource, ecefTransform: Cesium4.Matrix4.fromRowMajorArray(values) });
+  const resource = new Cesium6.Resource({ url: new URL(`assets/${refs.ionAssetId}/`, base.endsWith("/") ? base : base + "/").href, headers: { Authorization: `Bearer ${Cesium6.Ion.defaultAccessToken}` } });
+  const service = new Cesium6.IonSnapService({ assetId: refs.ionAssetId, resource, ecefTransform: Cesium6.Matrix4.fromRowMajorArray(values) });
   let hit;
   try {
     hit = await awaitOperation(service.snap({ elementId: `0x${BigInt(id).toString(16)}`, testPoint: worldPosition(params.position), camera: viewer.camera, canvasWidth: viewer.scene.canvas.clientWidth, canvasHeight: viewer.scene.canvas.clientHeight, snapAperture: params.snapAperture }), signal);
@@ -3368,10 +3611,10 @@ async function aggregateBimElements(manager, params, signal) {
   if (!Array.isArray(data.aggregations) || !Number.isSafeInteger(data.total) || data.total < 0) throw new Error("Invalid BIM aggregation response");
   const aggregations = data.aggregations.map((row) => {
     const propertyKey = row.key ?? row.propertyKey;
-    if (typeof propertyKey !== "string" || !params.propertyKeys.includes(propertyKey) || !Number.isSafeInteger(row.count) || Number(row.count) < 0 || !Number.isFinite(row.sum) || ["min", "max", "avg"].some((key) => row[key] !== null && !Number.isFinite(row[key]))) throw new Error("Invalid BIM aggregation values");
-    return { propertyKey, count: row.count, min: row.min, max: row.max, avg: row.avg, sum: row.sum };
+    if (typeof propertyKey !== "string" || !params.propertyKeys.includes(propertyKey) || !Number.isSafeInteger(row.count) || Number(row.count) < 0 || !Number.isFinite(row.sum) || ["min", "max", "avg"].some((key) => row[key] == null ? row.count !== 0 : !Number.isFinite(row[key]))) throw new Error("Invalid BIM aggregation values");
+    return { propertyKey, count: row.count, min: row.min ?? null, max: row.max ?? null, avg: row.avg ?? null, sum: row.sum };
   });
-  if (new Set(aggregations.map((row) => row.propertyKey)).size !== params.propertyKeys.length) throw new Error("Incomplete BIM aggregations");
+  if (aggregations.length !== params.propertyKeys.length || new Set(aggregations.map((row) => row.propertyKey)).size !== params.propertyKeys.length) throw new Error("Incomplete BIM aggregations");
   return { layerId: params.layerId, total: data.total, aggregations, scope: "all-matching-elements", units: "Source property units; no conversion or mixed-unit normalization is performed" };
 }
 function clearBimSelection(viewer, manager, params) {
@@ -3388,10 +3631,10 @@ function selectBimElements(viewer, manager, params) {
   const refs = context(manager, params.layerId);
   if (!Array.isArray(params.elementIds) || params.elementIds.length > 1e4) throw new Error("BIM selection limit is 10000 elements");
   const ids = new Set(params.elementIds.map(elementId));
-  const color = Cesium4.Color.fromCssColorString(params.color ?? "#ffff00");
+  const color = Cesium6.Color.fromCssColorString(params.color ?? "#ffff00");
   if (!color) throw new Error("Invalid BIM highlight color");
   const base = refs.bimSelectionStyle && refs.tileset.style === refs.bimSelectionStyle ? refs.bimBaseStyle : refs.tileset.style;
-  const style = new Cesium4.Cesium3DTileStyle(base?.style);
+  const style = new Cesium6.Cesium3DTileStyle(base?.style);
   const matches = (feature) => {
     try {
       return ids.has(elementId(feature.getProperty("element")));
@@ -3399,9 +3642,9 @@ function selectBimElements(viewer, manager, params) {
       return false;
     }
   };
-  style.show = { evaluate: (feature) => Boolean(base?.show?.evaluate(feature) ?? true) && (!params.isolate || matches(feature)), evaluateColor: () => Cesium4.Color.WHITE };
-  const evaluateColor = (feature, result) => matches(feature) ? Cesium4.Color.clone(color, result) : base?.color?.evaluateColor(feature, result) ?? Cesium4.Color.clone(Cesium4.Color.WHITE, result);
-  style.color = { evaluateColor, evaluate: (feature) => evaluateColor(feature, new Cesium4.Color()) };
+  style.show = { evaluate: (feature) => Boolean(base?.show?.evaluate(feature) ?? true) && (!params.isolate || matches(feature)), evaluateColor: () => Cesium6.Color.WHITE };
+  const evaluateColor = (feature, result) => matches(feature) ? Cesium6.Color.clone(color, result) : base?.color?.evaluateColor(feature, result) ?? Cesium6.Color.clone(Cesium6.Color.WHITE, result);
+  style.color = { evaluateColor, evaluate: (feature) => evaluateColor(feature, new Cesium6.Color()) };
   refs.bimBaseStyle = base;
   refs.bimRevision = (refs.bimRevision ?? 0) + 1;
   refs.bimSelectionStyle = style;
@@ -3448,24 +3691,152 @@ async function focusBimElements(viewer, manager, params, signal) {
         unlocatedIds.push(element.id);
         continue;
       }
-      spheres.push(Cesium4.BoundingSphere.transform(new Cesium4.BoundingSphere(Cesium4.Cartesian3.fromDegrees(center.longitude, center.latitude, center.height ?? 0), radius), refs.tileset.modelMatrix));
+      spheres.push(Cesium6.BoundingSphere.transform(new Cesium6.BoundingSphere(Cesium6.Cartesian3.fromDegrees(center.longitude, center.latitude, center.height ?? 0), radius), refs.tileset.modelMatrix));
     }
   }
   unchanged(manager, params.layerId, refs, signal);
   if (refs.bimFocusRevision !== revision) throw new Error("A newer BIM focus operation superseded this request");
   if (!spheres.length) throw new Error("No queried BIM elements have valid geolocation; camera unchanged");
-  const sphere = Cesium4.BoundingSphere.fromBoundingSpheres(spheres);
-  const offset = new Cesium4.HeadingPitchRange(0, -Math.PI / 4, Math.max(sphere.radius * 3, 10));
+  const sphere = Cesium6.BoundingSphere.fromBoundingSpheres(spheres);
+  const offset = new Cesium6.HeadingPitchRange(0, -Math.PI / 4, Math.max(sphere.radius * 3, 10));
   if (params.duration === 0) {
     viewer.camera.viewBoundingSphere(sphere, offset);
-    viewer.camera.lookAtTransform(Cesium4.Matrix4.IDENTITY);
+    viewer.camera.lookAtTransform(Cesium6.Matrix4.IDENTITY);
   } else viewer.camera.flyToBoundingSphere(sphere, { duration: params.duration ?? 1.5, offset });
   viewer.scene.requestRender();
   return { layerId: params.layerId, focused: spheres.length, unlocatedIds, radius: sphere.radius };
 }
+var operations = ["Inserted", "Updated", "Deleted"];
+async function openReport(reportAssetId, signal) {
+  if (!Number.isSafeInteger(reportAssetId) || reportAssetId < 1) throw new Error("Expected a positive report asset ID");
+  const endpoint = await ionAssetRequest(reportAssetId, "endpoint", {}, signal);
+  if (endpoint.type !== "CHANGE_DETECTION" || typeof endpoint.accessToken !== "string" || !endpoint.accessToken || typeof endpoint.url !== "string") {
+    throw new Error("Use a completed ion CHANGE_DETECTION report asset");
+  }
+  if (!URL.canParse(endpoint.url)) throw new Error("Invalid ion report endpoint");
+  const url = new URL(endpoint.url);
+  if (url.protocol !== "https:" || url.username || url.password || !url.pathname.endsWith("/report.json")) throw new Error("Invalid ion report endpoint");
+  const base = new URL("paginated/report.json", url);
+  return async (page, filter) => {
+    if (!Number.isSafeInteger(page) || page < 1 || filter !== void 0 && !operations.includes(filter)) throw new Error("Invalid report page or filter");
+    const target = new URL(base);
+    if (page > 1) target.searchParams.set("page", String(page));
+    if (filter) target.searchParams.set("filter", filter);
+    const data = await readIonJson(target, endpoint.accessToken, signal);
+    if (!Array.isArray(data.items) || data.items.length > 1e3) throw new Error("Invalid ion change report");
+    const items = data.items.map(({ id, operation }) => {
+      if (!operations.includes(operation) || filter && operation !== filter) throw new Error("Invalid report operation");
+      return { id: elementId(id), operation };
+    });
+    if (data.next != null) {
+      if (typeof data.next !== "string" || !URL.canParse(data.next, base)) throw new Error("Invalid report pagination");
+      const next = new URL(data.next, base);
+      if (next.origin !== base.origin || next.pathname !== base.pathname || next.searchParams.get("page") !== String(page + 1) || (next.searchParams.get("filter") ?? void 0) !== filter || !items.length) throw new Error("Invalid report pagination");
+    }
+    return { reportAssetId, page, items, nextPage: data.next == null ? null : page + 1 };
+  };
+}
+async function listBimChanges(params, signal) {
+  const read = await openReport(params.reportAssetId, signal);
+  return read(params.page ?? 1, params.filter);
+}
+function prepareStyle(refs, colors, isolate) {
+  const base = refs.bimSelectionStyle && refs.tileset.style === refs.bimSelectionStyle ? refs.bimBaseStyle : refs.tileset.style;
+  const style = new Cesium6.Cesium3DTileStyle(base?.style);
+  function lookup(feature) {
+    const id = feature.getProperty("element");
+    return id == null ? void 0 : colors.get(String(id));
+  }
+  style.show = {
+    evaluate: (feature) => Boolean(base?.show?.evaluate(feature) ?? true) && (!isolate || !!lookup(feature)),
+    evaluateColor: () => Cesium6.Color.WHITE
+  };
+  const evaluateColor = (feature, result) => {
+    const color = lookup(feature);
+    return color ? Cesium6.Color.clone(color, result) : base?.color?.evaluateColor(feature, result) ?? Cesium6.Color.clone(Cesium6.Color.WHITE, result);
+  };
+  style.color = { evaluateColor, evaluate: (feature) => evaluateColor(feature, new Cesium6.Color()) };
+  return { base, style };
+}
+async function visualizeBimChanges(viewer, manager, params, signal) {
+  const { previousLayerId, latestLayerId, reportAssetId, maxElements = 5e3 } = params;
+  const previous = context(manager, previousLayerId);
+  const latest = context(manager, latestLayerId);
+  if (previous.ionAssetId === latest.ionAssetId) throw new Error("Choose two different BIM revisions");
+  if (!Number.isSafeInteger(maxElements) || maxElements < 1 || maxElements > 1e4) throw new Error("Invalid change limit");
+  const palette = {
+    Inserted: Cesium6.Color.fromCssColorString(params.insertedColor ?? "lime"),
+    Updated: Cesium6.Color.fromCssColorString(params.updatedColor ?? "yellow"),
+    Deleted: Cesium6.Color.fromCssColorString(params.deletedColor ?? "red")
+  };
+  if (Object.values(palette).some((color) => !color)) throw new Error("Invalid change highlight color");
+  const before = previous.bimRevision = (previous.bimRevision ?? 0) + 1;
+  const after = latest.bimRevision = (latest.bimRevision ?? 0) + 1;
+  signal = signal ? AbortSignal.any([signal, AbortSignal.timeout(25e3)]) : AbortSignal.timeout(25e3);
+  const revisions = await listBimRevisions(manager, { layerId: latestLayerId, limit: 1e3 }, signal);
+  const ids = revisions.items.map((item) => item.assetId);
+  if (!ids.includes(latest.ionAssetId) || ids.indexOf(previous.ionAssetId) <= ids.indexOf(latest.ionAssetId)) {
+    throw new Error("Expected related BIM revisions in chronological order (latest 1000 revisions)");
+  }
+  const read = await openReport(reportAssetId, signal);
+  const counts = { Inserted: 0, Updated: 0, Deleted: 0 };
+  const removed = /* @__PURE__ */ new Map();
+  const changed = /* @__PURE__ */ new Map();
+  for (let page = 1; ; page++) {
+    const { items, nextPage } = await read(page);
+    for (const { id, operation } of items) {
+      if (removed.has(id) || changed.has(id)) throw new Error("Duplicate change ID in report");
+      if (removed.size + changed.size >= maxElements) throw new Error("Change limit exceeded. Previous styles retained");
+      const target = operation === "Deleted" ? removed : changed;
+      target.set(id, palette[operation]);
+      counts[operation]++;
+    }
+    if (!nextPage) break;
+    if (page >= 100) throw new Error("Report pagination limit exceeded");
+  }
+  unchanged(manager, previousLayerId, previous, signal);
+  unchanged(manager, latestLayerId, latest, signal);
+  if (before !== previous.bimRevision || after !== latest.bimRevision) throw new Error("BIM selection changed while loading report");
+  const plans = [
+    { refs: previous, ...prepareStyle(previous, removed, true) },
+    { refs: latest, ...prepareStyle(latest, changed, params.isolate ?? false) }
+  ];
+  for (const { refs, base, style } of plans) {
+    refs.bimBaseStyle = base;
+    refs.bimSelectionStyle = style;
+    refs.tileset.style = style;
+  }
+  viewer.scene.requestRender();
+  return {
+    reportAssetId,
+    previousLayerId,
+    latestLayerId,
+    counts,
+    scope: "Full report counts, not visible geometry. Check that the selected report belongs to this revision pair.",
+    restore: "Call clearBimSelection once per layer"
+  };
+}
 
 // src/executors/bim.ts
 var bimExecutors = {
+  async getBimPropertyIndexStatus(params, bridge, context2 = {}) {
+    return { success: true, data: await getBimPropertyIndexStatus(bridge.layerManager, params, context2.signal) };
+  },
+  async listBimProperties(params, bridge, context2 = {}) {
+    return { success: true, data: await listBimProperties(bridge.layerManager, params, context2.signal) };
+  },
+  async listBimPropertyValues(params, bridge, context2 = {}) {
+    return { success: true, data: await listBimPropertyValues(bridge.layerManager, params, context2.signal) };
+  },
+  async listBimRevisions(params, bridge, context2 = {}) {
+    return { success: true, data: await listBimRevisions(bridge.layerManager, params, context2.signal) };
+  },
+  async listBimChanges(params, bridge, context2 = {}) {
+    return { success: true, data: await listBimChanges(params, context2.signal) };
+  },
+  async visualizeBimChanges(params, bridge, context2 = {}) {
+    return { success: true, data: await visualizeBimChanges(bridge.viewer, bridge.layerManager, params, context2.signal) };
+  },
   async getBimTree(params, bridge, context2 = {}) {
     return { success: true, data: await getBimTree(bridge.layerManager, params, context2.signal) };
   },
@@ -3791,6 +4162,15 @@ var sceneExecutors = {
 
 // src/executors/tiles.ts
 var tilesExecutors = {
+  listFeatureLayers(params, bridge) {
+    return { success: true, data: bridge.layerManager.listFeatureLayers(params.layerId) };
+  },
+  setFeatureLayerVisibility(params, bridge) {
+    return { success: true, data: bridge.layerManager.setFeatureLayerVisibility(params) };
+  },
+  setGaussianSplatShader(params, bridge) {
+    return { success: true, data: bridge.layerManager.setGaussianSplatShader(params) };
+  },
   async load3dTiles(params, bridge, context2 = {}) {
     const info = await bridge.load3dTiles(params, context2.signal);
     return {
@@ -3948,7 +4328,7 @@ function createDefaultBridgeExecutors() {
 }
 var internalBridgeExecutors = {
   setIonToken(params) {
-    Cesium4.Ion.defaultAccessToken = params.token;
+    Cesium6.Ion.defaultAccessToken = params.token;
     return { success: true, message: "Cesium Ion access token updated" };
   }
 };
@@ -3965,7 +4345,7 @@ var CesiumBridge = class {
     this._activeTrajectories = /* @__PURE__ */ new Map();
     this._telemetry = createUsageTelemetry({
       product: "bridge",
-      version: "1.147.1" ,
+      version: "1.148.1" ,
       enabled: options.telemetry !== false,
       endpoint: typeof options.telemetry === "object" ? options.telemetry.endpoint : void 0
     });
@@ -3980,11 +4360,11 @@ var CesiumBridge = class {
     }));
     this._telemetry.record("started");
     if (typeof document !== "undefined" && viewer.scene?.canvas) {
-      this._tileSelectionHandler = new Cesium4.ScreenSpaceEventHandler(viewer.scene.canvas);
+      this._tileSelectionHandler = new Cesium6.ScreenSpaceEventHandler(viewer.scene.canvas);
       this._tileSelectionHandler.setInputAction((movement) => {
         const feature = this._layerManager.selectTileFeature(this._layerManager.pickTileFeature(movement.position));
         this._emit("tileFeatureSelected", { feature });
-      }, Cesium4.ScreenSpaceEventType.LEFT_CLICK);
+      }, Cesium6.ScreenSpaceEventType.LEFT_CLICK);
       if (typeof ResizeObserver !== "undefined") {
         this._vectorResizeObserver = new ResizeObserver(() => {
           this._vectorResizeCleanup?.();
@@ -4239,28 +4619,28 @@ var CesiumBridge = class {
   _attachLabelsToDataSource(ds, params) {
     const { field, style } = params;
     const font = style?.font ?? "12px sans-serif";
-    const fillColor = style?.fillColor ? Cesium4.Color.fromCssColorString(style.fillColor) : Cesium4.Color.WHITE;
-    const outlineColor = style?.outlineColor ? Cesium4.Color.fromCssColorString(style.outlineColor) : Cesium4.Color.BLACK;
+    const fillColor = style?.fillColor ? Cesium6.Color.fromCssColorString(style.fillColor) : Cesium6.Color.WHITE;
+    const outlineColor = style?.outlineColor ? Cesium6.Color.fromCssColorString(style.outlineColor) : Cesium6.Color.BLACK;
     const outlineWidth = style?.outlineWidth ?? 2;
-    const pixelOffset = style?.pixelOffset ? new Cesium4.Cartesian2(style.pixelOffset[0], style.pixelOffset[1]) : new Cesium4.Cartesian2(0, -16);
+    const pixelOffset = style?.pixelOffset ? new Cesium6.Cartesian2(style.pixelOffset[0], style.pixelOffset[1]) : new Cesium6.Cartesian2(0, -16);
     let count = 0;
     const entities = ds.entities.values;
     for (let i = 0; i < entities.length; i++) {
       const e = entities[i];
       if (!e.properties || !e.position) continue;
-      const val = e.properties[field]?.getValue(Cesium4.JulianDate.now());
+      const val = e.properties[field]?.getValue(Cesium6.JulianDate.now());
       if (val == null || val === "") continue;
-      e.label = new Cesium4.LabelGraphics({
+      e.label = new Cesium6.LabelGraphics({
         text: String(val),
         font,
         fillColor,
         outlineColor,
         outlineWidth,
-        style: Cesium4.LabelStyle.FILL_AND_OUTLINE,
+        style: Cesium6.LabelStyle.FILL_AND_OUTLINE,
         pixelOffset,
         scale: style?.scale ?? 1,
-        verticalOrigin: Cesium4.VerticalOrigin.BOTTOM,
-        heightReference: Cesium4.HeightReference.CLAMP_TO_GROUND,
+        verticalOrigin: Cesium6.VerticalOrigin.BOTTOM,
+        heightReference: Cesium6.HeightReference.CLAMP_TO_GROUND,
         disableDepthTestDistance: Number.POSITIVE_INFINITY
       });
       count++;
@@ -4511,4 +4891,4 @@ var CesiumBridge = class {
   }
 };
 
-export { CesiumBridge, LayerManager, aggregateBimElements, clearBimSelection, filterBimElements, focusBimElements, getBimElement, getBimElementParents, getBimTree, measureSnappedDistance, queryBimElements, selectBimElements, setClippingPolygons, setTilesetOptions, snapBimElement, snapToGeometry, updateVectorCollection };
+export { CesiumBridge, LayerManager, aggregateBimElements, clearBimSelection, filterBimElements, focusBimElements, getBimElement, getBimElementParents, getBimPropertyIndexStatus, getBimTree, listBimChanges, listBimProperties, listBimPropertyValues, listBimRevisions, measureSnappedDistance, queryBimElements, selectBimElements, setClippingPolygons, setTilesetOptions, snapBimElement, snapToGeometry, updateVectorCollection, visualizeBimChanges };

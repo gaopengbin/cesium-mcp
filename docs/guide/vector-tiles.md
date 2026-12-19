@@ -1,5 +1,7 @@
 # Vector tiles
 
+[CesiumJS 1.148.1 integration](./cesium-1-148.md)
+
 `loadVectorTiles` connects vector 3D Tiles and native MVT sources to the same layer lifecycle. Enable the `tiles` toolset first. The `layer` toolset provides styling, visibility, schema lookup and selection metadata.
 
 ```json
@@ -35,11 +37,11 @@ Styles apply to the layer; use conditions on real attributes or the MVT `_layer`
 
 ## Runtime and browser support
 
-- This checkout renders with CesiumJS 1.147 (engine 26.5, widgets 16.3.1). Vector support remains experimental. Both source formats accept `clampTarget`: `none` (default), `terrain`, `3d-tiles`, or `ground` (terrain and 3D Tiles). `clampToGround: true` is a terrain shortcut; an explicit target takes precedence. Reload a layer to change its target. Receiving tilesets loaded with `load3dTiles` are connected to the same scene automatically.
+- This checkout renders with CesiumJS 1.148.1 (engine 26.7.0, widgets 16.3.3). Vector support remains experimental. Both source formats accept `clampTarget`: `none` (default), `terrain`, `3d-tiles`, or `ground` (terrain and 3D Tiles). `clampToGround: true` is a terrain shortcut; an explicit target takes precedence. Reload a layer to change its target. Receiving tilesets loaded with `load3dTiles` are connected to the same scene automatically.
 - MVT URLs must use the `/{z}/{x}/{y}` path order. Query-only XYZ templates cannot be decoded correctly by this provider and are rejected.
-- Draped line/polygon picking uses a compatibility adapter for Cesium 1.147's currently displayed vector buffers and the clicked surface depth. It honours hidden features and polygon holes, with a 200,000-vertex click budget; this is not a full-dataset spatial query. It requires depth-based position picking and must be reviewed on a renderer upgrade. Point features use native picking and retain the renderer's point-height behaviour.
+- Draped features use native picking first. The fallback reads displayed vector buffers and the clicked surface depth. It honours hidden features and polygon holes, with a 200,000-vertex click budget; this is not a full-dataset spatial query. It requires depth-based position picking and must be reviewed on a renderer upgrade. Point features use native picking and retain the renderer's point-height behaviour.
 - Bridge requests follow-up rendering frames after restyling. After a viewport resize, it reapplies draped styles once the new surface tiles are loaded so cached surface colours do not revert. The browser panel test checks actual screenshot pixels; it needs Python with Pillow in addition to Chrome and Playwright.
-- MVT zoom defaults to 0–6. Higher zooms need a bounded extent, and coverage is capped at 50,000 deepest-level tiles to avoid allocating an enormous hierarchy.
+- MVT defaults to levels 0–6 and supports lazy refinement to 22. Above level 8, a high minimum zoom requires an extent covering at most 50,000 tiles at that minimum.
 - Tile servers must allow browser CORS. For custom sources in an MCP Apps panel, configure `CESIUM_MAP_DATA_ORIGINS` with comma-separated HTTPS origins, or HTTP loopback origins for local testing. Restart the Runtime and reopen the panel so its host receives the updated content policy. The host can impose additional restrictions.
 - Ordinary browser integrations set `Cesium.Ion.defaultAccessToken` in the browser. The built-in Runtime viewer reads `CESIUM_ION_TOKEN`. Do not put a token into tracked source or pass one as an Agent prompt.
 

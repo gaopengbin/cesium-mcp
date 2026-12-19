@@ -95,7 +95,7 @@ Cesium MCP uses shared contracts and a protocol-neutral browser executor with se
 
 ### cesium-mcp-contracts (Shared)
 
-The contracts package owns transport-neutral tool names, descriptions, JSON Schemas, defaults, result shapes, and toolset membership. WebMCP publishes these definitions directly, Function Calling maps the same input schema to `function.parameters`, and the MCP runtime wraps the input and output schemas as SDK v2 Standard Schemas while adding only the optional transport-level `sessionId` to inputs. MCP calls expose canonical `structuredContent` and retain text `content` for older clients. Automated parity tests compare all 61 shared tools and the 60-tool Bridge Executor Registry so names, descriptions, input schemas, and output schemas cannot silently drift.
+The contracts package owns transport-neutral tool names, descriptions, JSON Schemas, defaults, result shapes, and toolset membership. WebMCP publishes these definitions directly, Function Calling maps the same input schema to `function.parameters`, and the MCP runtime wraps the input and output schemas as SDK v2 Standard Schemas while adding only the optional transport-level `sessionId` to inputs. MCP calls expose canonical `structuredContent` and retain text `content` for older clients. Automated parity tests compare all 87 shared tools and the 86-tool Bridge Executor Registry so names, descriptions, input schemas, and output schemas cannot silently drift.
 
 ### cesium-mcp-bridge (Browser)
 
@@ -112,7 +112,7 @@ The bridge runs **inside the browser** alongside your CesiumJS application. It:
 
 ### cesium-mcp-webmcp (Browser Adapter)
 
-The WebMCP package registers the shared contracts on the native `document.modelContext` API. It exposes 15 core tools by default or all 61 browser-safe tools across 12 toolsets. Applications can opt into 3 adapter-local [resource handle](/guide/resource-handles) tools without changing the Bridge protocol. It does not include an AI model, chat UI, MCP server, WebSocket transport, or polyfill.
+The WebMCP package registers the shared contracts on the native `document.modelContext` API. It exposes 15 core tools by default or all 87 browser-safe tools across 14 toolsets. Applications can opt into 3 adapter-local [resource handle](/guide/resource-handles) tools without changing the Bridge protocol. It does not include an AI model, chat UI, MCP server, WebSocket transport, or polyfill.
 
 This adapter is intentionally separate from `cesium-mcp-runtime`; see the [WebMCP integration guide](/guide/webmcp).
 
@@ -120,7 +120,7 @@ This adapter is intentionally separate from `cesium-mcp-runtime`; see the [WebMC
 
 The runtime is a **Node.js MCP server** that acts as a translator between the AI agent and the browser. It:
 
-- Exposes **62 MCP command tools** (organized into **12 toolsets**) + 2 resources via stdio
+- Exposes **88 MCP command tools** (organized into **14 toolsets**) + 2 resources via stdio
 - Runs a WebSocket + HTTP server (default port 9100)
 - Translates MCP tool calls into bridge commands
 - Supports multi-session routing for multiple browser tabs
@@ -130,7 +130,7 @@ The runtime is a **Node.js MCP server** that acts as a translator between the AI
 
 The dev server is a standalone **IDE assistant** that doesn't require a running globe. It provides:
 
-- CesiumJS API documentation lookup (12 core classes)
+- CesiumJS API documentation lookup (including BIM and feature layers)
 - Code snippet generation for common patterns
 - Entity template builder for generating configurations
 
@@ -161,23 +161,26 @@ The dev server is a standalone **IDE assistant** that doesn't require a running 
 
 ## Toolsets & Dynamic Discovery
 
-62 Runtime command tools are organized into **12 toolsets** to manage LLM tool selection complexity:
+88 Runtime command tools are organized into **14 toolsets** to manage LLM tool selection complexity:
 
 | Toolset | Tools | Default |
 |---------|-------|---------|
-| `view` | 7 | Yes |
-| `entity` | 9 | Yes |
-| `layer` | 6 | Yes |
-| `interaction` | 2 | Yes |
+| `view` | 8 | Yes |
+| `entity` | 10 | Yes |
+| `layer` | 10 | Yes |
+| `interaction` | 3 | Yes |
 | `camera` | 4 | — |
 | `entity-ext` | 7 | — |
 | `animation` | 8 | — |
-| `tiles` | 3 | — |
+| `tiles` | 11 | — |
 | `trajectory` | 1 | — |
 | `heatmap` | 1 | — |
 | `geolocation` | 1 | — |
+| `scene` | 3 | — |
+| `bim` | 16 | — |
+| `geometry` | 5 | — |
 
-By default, 4 core toolsets (~24 tools) are enabled. The remaining toolsets can be activated via:
+By default, 4 core toolsets (31 tools) are enabled. The remaining toolsets can be activated via:
 
 1. **Environment variable**: `CESIUM_TOOLSETS=all` enables everything
 2. **Dynamic Discovery**: Two meta-tools (`list_toolsets`, `enable_toolset`) allow the AI agent to discover and activate toolsets at runtime — no user configuration needed
@@ -212,8 +215,8 @@ Routing priority: tool param `sessionId` > URL `?session=xxx` > `DEFAULT_SESSION
 The established `cesium-mcp-bridge`, `cesium-mcp-runtime`, and `cesium-mcp-dev` packages share a version number using [changesets](https://github.com/changesets/changesets) with **fixed** versioning mode. The newer `cesium-mcp-contracts` and `cesium-mcp-webmcp` packages use independent semantic versions.
 
 **Major.minor** tracks CesiumJS:
-- `cesium-mcp-*@1.147.x` targets the verified `cesium@~1.147.0` baseline
+- `cesium-mcp-*@1.148.1+` targets the verified `cesium@~1.148.1` baseline
 
 **Patch** versions iterate independently for MCP feature updates.
 
-The restored line starts at 1.147.1. Version 2.0.0 remains an immutable historical release; npm latest points to the aligned line. MCP-only changes use patch changesets. npm run version validates the plan and rejects occupied versions before writing; npm run release validates again. WebMCP uses Bridge ~1.147.1 to exclude historical 1.148.0. Auxiliary packages keep independent versions.
+The restored line starts at 1.147.1. Version 2.0.0 remains an immutable historical release; npm latest points to the aligned line. MCP-only changes use patch changesets. npm run version validates the plan and rejects occupied versions before writing; npm run release validates again. WebMCP uses Bridge ~1.148.1 to exclude historical 1.148.0. Auxiliary packages keep independent versions.

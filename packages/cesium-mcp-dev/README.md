@@ -82,7 +82,7 @@ Input: "Viewer"
 Output: Constructor signature, properties, methods, and usage examples
 ```
 
-**Covered classes**: Viewer, Entity, Camera, Cartesian3, Color, GeoJsonDataSource, ImageryLayer, Cesium3DTileset, Material, ScreenSpaceEventHandler, flyTo, setView (12 classes)
+**Covered classes**: Viewer, Entity, Camera, Cartesian3, Color, GeoJsonDataSource, ImageryLayer, Cesium3DTileset, Material, ScreenSpaceEventHandler, flyTo, setView, IonAssetElementService, IonChangeDetectionService, MVTDataProvider, GeoJsonFeatureLayerProvider, CircleVectorPrimitive, CustomShader
 
 ### `cesium_code_gen`
 
@@ -120,6 +120,7 @@ The assistant calls `cesium_entity_builder` with `type: "polygon", color: "#0066
 
 | cesium-mcp-dev | Cesium |
 |----------------|--------|
+| 1.148.1+ (1.148.x) | ~1.148.1 |
 | 1.145.x | ~1.145.0 |
 
 ## License

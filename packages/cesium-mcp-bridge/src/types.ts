@@ -126,6 +126,7 @@ export interface AddGeoJsonLayerParams {
 }
 
 export interface AddGeoJsonPrimitiveParams {
+  featureLayerName?: string
   id?: string
   name?: string
   data?: any
@@ -160,6 +161,8 @@ export interface SetBasemapParams {
 // ==================== 3D Scene ====================
 
 export interface Load3dTilesParams {
+  voxel?: boolean
+  vectorGeoJson?: boolean
   id?: string
   name?: string
   url?: string
@@ -180,7 +183,24 @@ export interface BimElement {
   properties?: Record<string, { value: unknown; displayValue?: string; units?: string | null }>
   location?: { center: { longitude: number; latitude: number; height?: number }; radius?: number }
 }
+export interface BimPageParams extends BimLayerParams { top?: number; continuationToken?: string }
+export type BimPropertyType = 'number' | 'string' | 'boolean'
+export interface ListBimPropertyValuesParams extends BimPageParams { propertyKey: string; type: BimPropertyType }
+export interface ListBimRevisionsParams extends BimLayerParams { page?: number; limit?: number }
+export type BimChange = 'Inserted' | 'Updated' | 'Deleted'
+export interface ListBimChangesParams { reportAssetId: number; page?: number; filter?: BimChange }
+export interface VisualizeBimChangesParams {
+  reportAssetId: number
+  previousLayerId: string
+  latestLayerId: string
+  insertedColor?: string
+  updatedColor?: string
+  deletedColor?: string
+  isolate?: boolean
+  maxElements?: number
+}
 export interface QueryBimElementsParams extends BimLayerParams {
+  includeProperties?: string[]
   filter?: Record<string, unknown> | string
   top?: number
   continuationToken?: string
@@ -251,10 +271,28 @@ export interface LoadVectorTilesParams extends Load3dTilesParams {
   featureIdProperty?: string
 }
 
+export interface SetFeatureLayerVisibilityParams {
+  layerId: string
+  name?: string
+  index?: number
+  visible: boolean
+}
+
+export interface SetGaussianSplatShaderParams {
+  layerId: string
+  mode: 'original' | 'height' | 'tint' | 'classification'
+  color?: string
+  strength?: number
+  interval?: number
+}
+
 export interface AddGaussianSplatParams {
   id?: string
   name?: string
-  url: string
+  url?: string
+  ionAssetId?: number
+  position?: GeographicPosition
+  flyTo?: boolean
   maximumScreenSpaceError?: number
   show?: boolean
 }
@@ -394,6 +432,18 @@ export interface UpdateLayerStyleParams {
   layerStyle?: LayerStyle
   imageryStyle?: ImageryLayerStyle
   primitiveStyle?: PrimitiveLayerStyle
+  circleStyle?: {
+    reset?: boolean
+    radius?: number
+    color?: string
+    outlineColor?: string
+    outlineWidth?: number
+    property?: string
+    minimum?: number
+    maximum?: number
+    threshold?: number
+    aboveColor?: string
+  }
   tileStyle?: {
     color?: string | { conditions: [string, string][] }
     show?: string | boolean

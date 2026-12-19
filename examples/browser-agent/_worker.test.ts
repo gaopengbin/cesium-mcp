@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { cesiumBrowserToolContracts, cesiumResourceToolContracts } from '../../packages/cesium-mcp-contracts/src/index.js'
 import worker, { handleAssetProxy, handleChatRequest, handleUsageRequest } from './_worker.js'
 
 afterEach(() => {
@@ -170,9 +171,9 @@ describe('browser-agent hosted AI worker', () => {
 
   it('accepts the complete browser-safe tool surface', async () => {
     const env = createEnv()
-    const tools = Array.from({ length: 61 }, (_, index) => ({
+    const tools = [...cesiumBrowserToolContracts, ...cesiumResourceToolContracts].map(tool => ({
       type: 'function',
-      function: { name: `tool_${index}` },
+      function: { name: tool.name, description: tool.description, parameters: tool.inputSchema },
     }))
     const response = await handleChatRequest(createRequest({
       messages: [{ role: 'user', content: 'Load a tileset' }],
@@ -184,6 +185,16 @@ describe('browser-agent hosted AI worker', () => {
       '@cf/zai-org/glm-4.7-flash',
       expect.objectContaining({ tools }),
     )
+  })
+
+  it('rejects more than the full browser catalog and resource tools', async () => {
+    const env = createEnv()
+    const response = await handleChatRequest(createRequest({
+      messages: [{ role: 'user', content: 'Hello' }],
+      tools: Array.from({ length: 91 }, () => ({})),
+    }), env)
+    expect(response.status).toBe(400)
+    expect(env.AI.run).not.toHaveBeenCalled()
   })
 
   it('streams allowlisted assets through the HTTPS worker origin', async () => {

@@ -1,6 +1,8 @@
 import type { BridgeExecutor } from '../bridge.js'
 import type {
   AddGaussianSplatParams,
+  SetFeatureLayerVisibilityParams,
+  SetGaussianSplatShaderParams,
   Load3dTilesParams,
   LoadVectorTilesParams,
   LoadCzmlParams,
@@ -11,6 +13,15 @@ import type {
 } from '../types.js'
 
 export const tilesExecutors = {
+  listFeatureLayers(params, bridge) {
+    return { success: true, data: bridge.layerManager.listFeatureLayers(params.layerId as string) }
+  },
+  setFeatureLayerVisibility(params, bridge) {
+    return { success: true, data: bridge.layerManager.setFeatureLayerVisibility(params as unknown as SetFeatureLayerVisibilityParams) }
+  },
+  setGaussianSplatShader(params, bridge) {
+    return { success: true, data: bridge.layerManager.setGaussianSplatShader(params as unknown as SetGaussianSplatShaderParams) }
+  },
   async load3dTiles(params, bridge, context = {}) {
     const info = await bridge.load3dTiles(params as unknown as Load3dTilesParams, context.signal)
     return {

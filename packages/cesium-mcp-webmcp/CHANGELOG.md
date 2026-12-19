@@ -1,5 +1,9 @@
 # cesium-mcp-webmcp
 
+## 1.1.0
+
+Use the 1.148.1 Bridge and share the new BIM, feature layer, voxel and splat contracts.
+
 ## 1.0.1
 
 Use Bridge ~1.147.1, restoring the Cesium-aligned release line while excluding historical 1.148/2.x versions from dependency resolution. WebMCP keeps its independent semantic version.

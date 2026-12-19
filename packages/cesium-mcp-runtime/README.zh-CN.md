@@ -1,5 +1,7 @@
 # cesium-mcp-runtime
 
+1.148.1 支持 BIM 属性发现、版本差异、矢量子图层、圆点过滤、高斯泼溅着色和 3D Tiles 2.0。
+
 **使用统计默认开启**，启动时通过 stderr 告知。设置 `CESIUM_TELEMETRY_DISABLED=1`、`DO_NOT_TRACK=1` 或传入 `--no-telemetry` 关闭。[收集范围与隐私说明](https://gaopengbin.github.io/cesium-mcp/zh-CN/guide/telemetry.html)。
 
 [English](README.md) | **中文**
@@ -39,7 +41,7 @@ npm 包会直接携带浏览器 Bridge bundle，因此 `http://localhost:9100/` 
 
 通过 `CESIUM_TOOLSETS=view,entity,layer,interaction,tiles` 或 `enable_toolset` 启用 `tiles` 工具组。`loadVectorTiles` 可加载 MVT 的 `/{z}/{x}/{y}` 地址和矢量 3D Tiles；点击后用 `getSelectedTileFeature` 读取属性，再用 `updateLayerStyle` 的 `tileStyle.color`、`tileStyle.lineWidth` 修改图层。修改后通过 `getLayerSchema.metadata.tileStyle` 读回实际表达式。
 
-矢量渲染与贴地需要 CesiumJS 1.147，贴地线和面的拾取使用有查询预算的实验适配器。MCP Apps 面板加载外部数据时须用 `CESIUM_MAP_DATA_ORIGINS` 配置准确来源。详见[矢量瓦片指南](https://gaopengbin.github.io/cesium-mcp/zh-CN/guide/vector-tiles)。
+矢量渲染与贴地需要 CesiumJS 1.148.1，贴地拾取优先使用原生结果，必要时使用有限额的兼容路径。MCP Apps 面板加载外部数据时须用 `CESIUM_MAP_DATA_ORIGINS` 配置准确来源。详见[矢量瓦片指南](https://gaopengbin.github.io/cesium-mcp/zh-CN/guide/vector-tiles)。
 
 ## 安装与运行
 
@@ -71,7 +73,7 @@ npx -y cesium-mcp-runtime --transport http --port 3000
 MCP_TRANSPORT=http MCP_HTTP_PORT=3000 npx -y cesium-mcp-runtime
 ```
 
-HTTP 模式下默认启用全部 62 个 Cesium 命令工具（无需动态工具集发现）。
+HTTP 模式下默认启用全部 88 个 Cesium 命令工具（无需动态工具集发现）。
 
 ## MCP 客户端配置
 
@@ -150,9 +152,9 @@ const ws = new WebSocket('wss://maps.example.com/?session=demo', [
 }
 ```
 
-## MCP 工具（62 个命令工具 + 2 个发现元工具）
+## MCP 工具（88 个命令工具 + 2 个发现元工具）
 
-工具按 **12 个工具集** 组织。默认启用 4 个核心工具集（30 个工具）。可通过环境变量或由 AI 智能体在运行时动态激活额外的工具集。共享标题、行为标注、多语言描述、默认值、输入校验、对外发布的输出 Schema 和结构化结果统一从 `cesium-mcp-contracts` 的标准 JSON Schema 生成；旧客户端仍可读取文本 `content`。
+工具按 **14 个工具集** 组织。默认启用 4 个核心工具集（31 个工具）。可通过环境变量或由 AI 智能体在运行时动态激活额外的工具集。共享标题、行为标注、多语言描述、默认值、输入校验、对外发布的输出 Schema 和结构化结果统一从 `cesium-mcp-contracts` 的标准 JSON Schema 生成；旧客户端仍可读取文本 `content`。
 
 ### 工具集概览
 
@@ -160,12 +162,14 @@ const ws = new WebSocket('wss://maps.example.com/?session=demo', [
 |--------|--------|----------|------|
 | `view` | 8 | 是 | 相机视角控制 + 视点书签 + 场景导出 |
 | `entity` | 10 | 是 | 核心实体操作 + 批量、查询与属性查看 |
-| `layer` | 9 | 是 | 图层管理（GeoJSON、Schema、样式、底图） |
+| `layer` | 10 | 是 | 图层管理（GeoJSON、Schema、样式、底图） |
 | `interaction` | 3 | 是 | 截图、高亮与测量 |
 | `camera` | 4 | — | 高级相机控制（环绕、注视） |
 | `entity-ext` | 7 | — | 扩展实体类型（盒体、柱体、墙等） |
 | `animation` | 8 | — | 动画系统（路径点、时钟、追踪、光照） |
-| `tiles` | 7 | — | 3D Tiles、高斯泼溅、地形、影像服务、CZML 与 KML |
+| `tiles` | 11 | — | 3D Tiles、高斯泼溅、地形、影像服务、CZML 与 KML |
+| `bim` | 16 | — | 构件属性、工程量、版本和变更报告 |
+| `geometry` | 5 | — | 批量编辑、捕捉和裁剪 |
 | `trajectory` | 1 | — | 轨迹回放 |
 | `heatmap` | 1 | — | 热力图可视化 |
 | `scene` | 3 | — | 场景选项、后处理效果与 Runtime 专属 Ion 凭据 |
@@ -189,9 +193,9 @@ const ws = new WebSocket('wss://maps.example.com/?session=demo', [
 
 | `CESIUM_TOOLSETS` 值 | 效果 |
 |----------------------|------|
-| *（未设置）* | 默认 4 个工具集（30 工具 + 2 元工具） |
+| *（未设置）* | 默认 4 个工具集（31 工具 + 2 元工具） |
 | `view,entity,camera,animation` | 仅启用指定的工具集 + 2 元工具 |
-| `all` | 全部 62 个命令工具，无元工具 |
+| `all` | 全部 88 个命令工具，无元工具 |
 
 ### 动态发现（元工具）
 
@@ -379,7 +383,8 @@ curl -X POST http://localhost:9100/push \
 
 | 通道 | Runtime | Bridge | MCP 协议 | Cesium |
 |------|---------|--------|----------|--------|
-| `latest` | 1.147.1+（1.147.x） | 对应同步版本 | `2025-11-25` + `2026-07-28` | `~1.147.0` |
+| 1.148.x | 1.148.1+（1.148.x） | 对应同步版本 | `2025-11-25` + `2026-07-28` | `~1.148.1` |
+| 1.147.x | 1.147.1+（1.147.x） | 对应同步版本 | `2025-11-25` + `2026-07-28` | `~1.147.0` |
 | 历史 2.0.0 | 2.0.0 | 2.0.0 | `2025-11-25` + `2026-07-28` | `~1.147.0` |
 | 历史 1.148.0 | 1.148.0 | 1.148.0 | `2025-11-25` + `2026-07-28` | `~1.145.0` |
 

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as Cesium from 'cesium'
-import { queryBimElements, getBimElement, aggregateBimElements, focusBimElements, selectBimElements, filterBimElements, clearBimSelection, snapBimElement } from './bim.js'
+import { listBimProperties, listBimPropertyValues, getBimPropertyIndexStatus, queryBimElements, getBimElement, aggregateBimElements, focusBimElements, selectBimElements, filterBimElements, clearBimSelection, snapBimElement } from './bim.js'
 import { LayerManager } from './layer.js'
 
 const savedToken = Cesium.Ion.defaultAccessToken
@@ -19,6 +19,27 @@ function setup() {
 const feature = (id: string, visible = true) => ({ getProperty: (name: string) => name === 'element' ? BigInt(id) : visible, getPropertyInherited: () => visible }) as unknown as Cesium.Cesium3DTileFeature
 
 describe('BIM elements workflow', () => {
+  it('discovers indexed keys, typed values and projected properties without coercing zero or false', async () => {
+    const { manager, fetcher } = setup()
+    fetcher.mockResolvedValueOnce(Response.json({ status: 'Completed' }))
+      .mockResolvedValueOnce(Response.json({ items: [{ propertyKey: 'A.B', type: 'boolean' }], total: 2, continuationToken: 'p+' }))
+      .mockResolvedValueOnce(Response.json({ items: [{ value: false, displayValue: 'No', units: null }] }))
+      .mockResolvedValueOnce(Response.json({ items: [{ id: '22', properties: { 'A.B': { value: false }, Volume: { value: 0 } } }] }))
+    const p = { layerId: 'bim' }
+    expect((await getBimPropertyIndexStatus(manager, p)).status).toBe('Completed')
+    const page = await listBimProperties(manager, { ...p, top: 1 })
+    expect(page.continuationToken).toBe('p+')
+    expect((await listBimPropertyValues(manager, { ...p, ...page.items[0]!, continuationToken: 'v+' })).items[0]?.value).toBe(false)
+    const result = await queryBimElements(manager, { ...p, includeProperties: ['A.B', 'Volume'] })
+    expect(result.items[0]?.properties?.Volume?.value).toBe(0)
+    const urls = fetcher.mock.calls.map(([url]) => new URL(url))
+    expect(urls.map(url => url.pathname)).toEqual(['property-index', 'properties', 'properties/values', ''].map(path => '/v1/assets/42/elements' + (path ? '/' + path : '')))
+    expect(urls[2]?.searchParams.get('type')).toBe('boolean')
+    expect(urls[2]?.searchParams.get('continuationToken')).toBe('v+')
+    expect(urls[3]?.searchParams.get('includeProperties')).toBe('["A.B","Volume"]')
+    await expect(queryBimElements(manager, { ...p, includeProperties: ['a', 'a'] })).rejects.toThrow(/unique/)
+    expect(fetcher).toHaveBeenCalledTimes(4)
+  })
   it('uses the real unversioned ECEF/snap route family without putting credentials in the SDK URL', async () => {
     const { manager, viewer, fetcher } = setup()
     fetcher.mockResolvedValueOnce(Response.json({ ecefTransform: [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]] }))
@@ -54,6 +75,9 @@ describe('BIM elements workflow', () => {
     expect(result.total).toBe(5120)
     expect(result.aggregations[0]).toMatchObject({ propertyKey: 'Volume.Net', min: null, count: 0 })
     expect(new URL(fetcher.mock.calls[0]![0]).searchParams.get('aggregations')).toBe('["Volume.Net"]')
+    fetcher.mockResolvedValueOnce(Response.json({ aggregations: [{ key: 'Volume.Net', count: 0, sum: 0 }], total: 0 }))
+    const empty = await aggregateBimElements(manager, { layerId: 'bim', propertyKeys: ['Volume.Net'] })
+    expect(empty.aggregations[0]).toMatchObject({ min: null, max: null, avg: null, count: 0 })
     fetcher.mockResolvedValueOnce(Response.json({ id: 9007199254740992 }))
     await expect(getBimElement(manager, { layerId: 'bim', elementId: '1' })).rejects.toThrow(/precision/i)
   })

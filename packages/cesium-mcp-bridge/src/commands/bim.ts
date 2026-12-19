@@ -1,10 +1,10 @@
 import * as Cesium from 'cesium'
 import type { LayerManager } from './layer.js'
-import type { BimElement, BimLayerParams, QueryBimElementsParams, GetBimElementParams, GetBimTreeParams, AggregateBimElementsParams, SelectBimElementsParams, FilterBimElementsParams, FocusBimElementsParams, BimElementPage, BimAggregationResult, SnapBimElementParams } from '../types.js'
+import type { BimPageParams, BimPropertyType, ListBimPropertyValuesParams, ListBimRevisionsParams, BimElement, BimLayerParams, QueryBimElementsParams, GetBimElementParams, GetBimTreeParams, AggregateBimElementsParams, SelectBimElementsParams, FilterBimElementsParams, FocusBimElementsParams, BimElementPage, BimAggregationResult, SnapBimElementParams } from '../types.js'
 import { awaitOperation } from '../operation.js'
 import { worldPosition, geographicPosition } from './advanced.js'
 
-function context(manager: LayerManager, layerId: string) {
+export function context(manager: LayerManager, layerId: string) {
   const refs = manager.getCesiumRefs(layerId)
   if (!refs?.tileset || !Number.isSafeInteger(refs.ionAssetId) || refs.ionAssetId! <= 0) {
     throw new Error('BIM requires a managed 3D Tiles layer loaded with ionAssetId and an ion BIM/CAD database')
@@ -12,12 +12,12 @@ function context(manager: LayerManager, layerId: string) {
   return refs as typeof refs & { tileset: Cesium.Cesium3DTileset; ionAssetId: number }
 }
 
-function unchanged(manager: LayerManager, layerId: string, refs: ReturnType<typeof context>, signal?: AbortSignal) {
+export function unchanged(manager: LayerManager, layerId: string, refs: ReturnType<typeof context>, signal?: AbortSignal) {
   signal?.throwIfAborted()
   if (manager.getCesiumRefs(layerId) !== refs) throw new Error('BIM layer was removed or replaced during the operation')
 }
 
-function elementId(value: unknown): string {
+export function elementId(value: unknown): string {
   if (typeof value === 'number' && !Number.isSafeInteger(value)) throw new Error('Element ID precision would be lost; use decimal string IDs')
   const id = String(value)
   if (!/^(0|[1-9]\d{0,19})$/.test(id)) throw new Error('Invalid BIM element ID: expected a decimal string')
@@ -31,19 +31,29 @@ function filterText(filter: QueryBimElementsParams['filter']): string | undefine
   return text
 }
 
-/** Same ion Asset Elements REST endpoints used by IonAssetElementService 1.147. */
+/** Keep credentials out of query strings, including report endpoint discovery. */
 async function request(manager: LayerManager, layerId: string, path: string, query: Record<string, string | number | undefined>, signal?: AbortSignal, versioned = true): Promise<Record<string, any>> {
   const refs = context(manager, layerId)
+  const data = await ionAssetRequest(refs.ionAssetId, path, query, signal, versioned)
+  unchanged(manager, layerId, refs, signal)
+  return data
+}
+
+export async function ionAssetRequest(assetId: number, path: string, query: Record<string, string | number | undefined>, signal?: AbortSignal, versioned = true) {
   signal?.throwIfAborted()
   const server = Cesium.Ion.defaultServer
   const base = new URL(typeof server === 'string' ? server : server.url)
   const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(base.hostname)
   if (base.username || base.password || base.search || base.hash || !(base.protocol === 'https:' || base.protocol === 'http:' && loopback)) throw new Error('Invalid ion server URL')
   if (!base.pathname.endsWith('/')) base.pathname += '/'
-  const url = new URL(`${versioned ? 'v1/' : ''}assets/${refs.ionAssetId}/${path}`, base)
+  const url = new URL(`${versioned ? 'v1/' : ''}assets/${assetId}/${path}`, base)
   for (const [key, value] of Object.entries(query)) if (value !== undefined) url.searchParams.set(key, String(value))
   const token = Cesium.Ion.defaultAccessToken
   if (!token) throw new Error('Configure an ion access token with read permission before querying BIM elements')
+  return readIonJson(url, token, signal)
+}
+
+export async function readIonJson(url: URL, token: string, signal?: AbortSignal): Promise<Record<string, any>> {
   let response: Response
   try {
     response = await fetch(url.href, {
@@ -55,7 +65,7 @@ async function request(manager: LayerManager, layerId: string, path: string, que
     signal?.throwIfAborted()
     throw new Error('ion BIM request failed or timed out; check network access and asset permissions')
   }
-  unchanged(manager, layerId, refs, signal)
+  signal?.throwIfAborted()
   if (!response.ok) throw new Error(`ion BIM request failed (HTTP ${response.status}); verify asset database support and token read permission`)
   const reader = response.body?.getReader()
   if (!reader) throw new Error('Empty ion BIM response')
@@ -68,7 +78,7 @@ async function request(manager: LayerManager, layerId: string, path: string, que
     if (length > 4 * 1024 * 1024) { await reader.cancel(); throw new Error('ion BIM response exceeds 4 MiB; reduce page size') }
     chunks.push(value)
   }
-  unchanged(manager, layerId, refs, signal)
+  signal?.throwIfAborted()
   const bytes = new Uint8Array(length)
   let offset = 0
   for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length }
@@ -78,13 +88,71 @@ async function request(manager: LayerManager, layerId: string, path: string, que
   return data
 }
 
-export async function queryBimElements(manager: LayerManager, params: QueryBimElementsParams, signal?: AbortSignal): Promise<BimElementPage> {
-  if (!Number.isSafeInteger(params.top ?? 100) || (params.top ?? 100) < 1 || (params.top ?? 100) > 1000) throw new Error('BIM page size must be 1–1000')
-  const data = await request(manager, params.layerId, 'elements', { top: params.top ?? 100, continuationToken: params.continuationToken, filter: filterText(params.filter) }, signal)
+function pageQuery(params: BimPageParams) {
+  const { top = 100, continuationToken } = params
+  if (!Number.isSafeInteger(top) || top < 1 || top > 1000) throw new Error('BIM page size must be 1–1000')
+  if (continuationToken !== undefined && (typeof continuationToken !== 'string' || !continuationToken || continuationToken.length > 8192)) throw new Error('Invalid BIM cursor')
+  return { top, continuationToken }
+}
+
+function pageResult<T>(params: BimPageParams, data: Record<string, any>, map: (item: any) => T) {
   if (!Array.isArray(data.items) || data.items.length > (params.top ?? 100)) throw new Error('Invalid BIM element page')
-  if (data.continuationToken !== undefined && typeof data.continuationToken !== 'string') throw new Error('Invalid BIM continuation token')
+  if (data.continuationToken != null && typeof data.continuationToken !== 'string') throw new Error('Invalid BIM continuation token')
   if (data.total != null && (!Number.isSafeInteger(data.total) || data.total < 0)) throw new Error('Invalid BIM element total')
-  return { layerId: params.layerId, items: data.items.map((item: BimElement) => ({ ...item, id: elementId(item.id) })), total: data.total ?? null, ...(data.continuationToken ? { continuationToken: data.continuationToken } : {}) }
+  return { layerId: params.layerId, items: data.items.map(map) as T[], total: data.total ?? null, ...(data.continuationToken ? { continuationToken: data.continuationToken as string } : {}) }
+}
+
+function validKey(key: unknown): key is string {
+  return typeof key === 'string' && key.trim().length > 0 && key.length <= 500
+}
+
+function validType(type: unknown): type is BimPropertyType {
+  return type === 'number' || type === 'string' || type === 'boolean'
+}
+
+export async function getBimPropertyIndexStatus(manager: LayerManager, params: BimLayerParams, signal?: AbortSignal) {
+  const { status, requestedAt, updatedAt } = await request(manager, params.layerId, 'elements/property-index', {}, signal)
+  if (typeof status !== 'string' || !status) throw new Error('Invalid BIM index status')
+  return { layerId: params.layerId, status, requestedAt, updatedAt }
+}
+
+export async function listBimProperties(manager: LayerManager, params: BimPageParams, signal?: AbortSignal) {
+  const data = await request(manager, params.layerId, 'elements/properties', pageQuery(params), signal)
+  return pageResult(params, data, ({ propertyKey, type }) => {
+    if (!validKey(propertyKey) || !validType(type)) throw new Error('Invalid BIM property definition')
+    return { propertyKey, type }
+  })
+}
+
+export async function listBimPropertyValues(manager: LayerManager, params: ListBimPropertyValuesParams, signal?: AbortSignal) {
+  const { propertyKey, type } = params
+  if (!validKey(propertyKey) || !validType(type)) throw new Error('Supply a property key and type from listBimProperties')
+  const data = await request(manager, params.layerId, 'elements/properties/values', { ...pageQuery(params), propertyKey, type }, signal)
+  return { propertyKey, type, ...pageResult(params, data, ({ value, displayValue, units }) => {
+    if (value != null && typeof value !== type) throw new Error('Unexpected BIM property value type')
+    return { value, displayValue, units: units ?? null }
+  }) }
+}
+
+export async function listBimRevisions(manager: LayerManager, params: ListBimRevisionsParams, signal?: AbortSignal) {
+  const { layerId, page = 1, limit = 100 } = params
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 1000 || !Number.isSafeInteger(page) || page < 1) throw new Error('Invalid BIM revision page or limit')
+  const data = await request(manager, layerId, 'tileset-revisions', { page, limit }, signal)
+  if (!Array.isArray(data.items) || data.items.length > limit) throw new Error('Invalid ion revision list')
+  const items = data.items.map(({ assetId, name, creationTimestamp }: { assetId: number; name: string; creationTimestamp: string }) => {
+    if (!Number.isSafeInteger(assetId) || assetId < 1) throw new Error('Invalid revision asset ID')
+    return { assetId, name, creationTimestamp }
+  })
+  return { layerId, page, items }
+}
+
+export async function queryBimElements(manager: LayerManager, params: QueryBimElementsParams, signal?: AbortSignal): Promise<BimElementPage> {
+  const keys = params.includeProperties
+  if (keys !== undefined && (!Array.isArray(keys) || keys.length > 20 || !keys.every(validKey) || new Set(keys).size !== keys.length)) throw new Error('Supply up to 20 unique property keys')
+  const data = await request(manager, params.layerId, 'elements', {
+    ...pageQuery(params), filter: filterText(params.filter), includeProperties: keys?.length ? JSON.stringify(keys) : undefined,
+  }, signal)
+  return pageResult(params, data, (item: BimElement) => ({ ...item, id: elementId(item.id) }))
 }
 
 export async function getBimElement(manager: LayerManager, params: GetBimElementParams, signal?: AbortSignal): Promise<BimElement> {
@@ -144,10 +212,10 @@ export async function aggregateBimElements(manager: LayerManager, params: Aggreg
   const aggregations = data.aggregations.map((row: Record<string, unknown>) => {
     const propertyKey = row.key ?? row.propertyKey
     if (typeof propertyKey !== 'string' || !params.propertyKeys.includes(propertyKey) || !Number.isSafeInteger(row.count) || Number(row.count) < 0 || !Number.isFinite(row.sum)
-      || ['min', 'max', 'avg'].some(key => row[key] !== null && !Number.isFinite(row[key]))) throw new Error('Invalid BIM aggregation values')
-    return { propertyKey, count: row.count, min: row.min, max: row.max, avg: row.avg, sum: row.sum }
+      || ['min', 'max', 'avg'].some(key => row[key] == null ? row.count !== 0 : !Number.isFinite(row[key]))) throw new Error('Invalid BIM aggregation values')
+    return { propertyKey, count: row.count, min: row.min ?? null, max: row.max ?? null, avg: row.avg ?? null, sum: row.sum }
   })
-  if (new Set(aggregations.map((row: { propertyKey: string }) => row.propertyKey)).size !== params.propertyKeys.length) throw new Error('Incomplete BIM aggregations')
+  if (aggregations.length !== params.propertyKeys.length || new Set(aggregations.map((row: { propertyKey: string }) => row.propertyKey)).size !== params.propertyKeys.length) throw new Error('Incomplete BIM aggregations')
   return { layerId: params.layerId, total: data.total, aggregations, scope: 'all-matching-elements', units: 'Source property units; no conversion or mixed-unit normalization is performed' } as BimAggregationResult
 }
 

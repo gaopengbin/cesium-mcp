@@ -4,6 +4,15 @@
  */
 
 export const toolDescriptions: Record<string, string> = {
+  getBimPropertyIndexStatus: '查询 BIM 属性索引状态',
+  listBimProperties: '分页发现 BIM 属性键和类型',
+  listBimPropertyValues: '按属性键和类型分页枚举 BIM 属性值',
+  listBimRevisions: '按从新到旧的顺序查询同一模型的版本',
+  listBimChanges: '分页读取已完成的 ion 变更报告，用 nextPage 翻页并保留筛选条件',
+  visualizeBimChanges: '用匹配的报告和两版模型显示全部增删改。旧版仅显示删除项，新版标记新增和修改。对两层分别调用 clearBimSelection 恢复',
+  listFeatureLayers: '列出已发现的 MVT 源图层、3D Tiles 分组或已命名的 GeoJSON 要素图层',
+  setFeatureLayerVisibility: '用唯一名称或从零开始的序号设置子图层显隐，保留父图层状态',
+  setGaussianSplatShader: '为高斯泼溅设置高度、染色或分类着色。分类需要 FEATURE_ID_0，original 恢复原样',
   getBimTree: '读取 BIM 模型树子节点',
   getBimElementParents: '读取 BIM 构件根到叶的层级路径',
   snapBimElement: '使用官方 IonSnapService 精确吸附 BIM 构件',
@@ -12,7 +21,7 @@ export const toolDescriptions: Record<string, string> = {
   snapToGeometry: '按画布像素吸附真实几何，不伪造命中点',
   measureSnappedDistance: '测量两个真实吸附点之间的三维直线距离',
   setClippingPolygons: '替换或移除地球或图层的裁剪多边形，支持孔洞',
-  queryBimElements: '按条件分页查询 ion BIM/CAD 构件，返回游标；列表可能省略详细属性，使用 getBimElement 获取详情',
+  queryBimElements: '按条件分页查询构件，includeProperties 指定返回属性，翻页时保留原条件和属性列表',
   getBimElement: '读取 BIM 构件完整属性、源单位和地理位置，可使用点击属性 element 的 ID',
   aggregateBimElements: '由 ion 服务端对全部匹配构件计算数量、最小值、最大值、平均值和总和；不是当前页统计，不自动换算单位',
   focusBimElements: '根据 ion 构件地理范围定位镜头，报告无地理位置的构件',
@@ -114,6 +123,17 @@ export const toolDescriptions: Record<string, string> = {
 }
 
 const bimParameters = {
+  includeProperties: '随构件返回的属性键，最多 20 个',
+  propertyKey: '完整索引属性键',
+  type: '从 listBimProperties 获取的类型',
+  page: '页码，从 1 开始',
+  limit: '每页版本数上限',
+  reportAssetId: '已完成的变更报告资产 ID，区别于两版模型 ID',
+  previousLayerId: '旧版模型图层 ID',
+  latestLayerId: '新版模型图层 ID',
+  insertedColor: '新增颜色，默认亮绿',
+  updatedColor: '修改颜色，默认黄',
+  deletedColor: '删除颜色，默认红',
   'layerId': '通过 ionAssetId 加载的 3D Tiles 图层 ID',
   'filter': 'ion 官方 JSON 筛选条件，属性键保持原样',
   'top': '每页构件数（1–1000）',
@@ -164,6 +184,21 @@ export const paramDescriptions: Record<string, Record<string, string>> = {
   measureSnappedDistance: geometryParameters,
   setClippingPolygons: geometryParameters,
   queryBimElements: bimParameters,
+  listBimProperties: bimParameters,
+  getBimPropertyIndexStatus: bimParameters,
+  listBimPropertyValues: bimParameters,
+  listBimRevisions: bimParameters,
+  listBimChanges: { ...bimParameters, filter: 'Inserted, Updated, Deleted' },
+  visualizeBimChanges: bimParameters,
+  listFeatureLayers: { layerId: '父图层 ID' },
+  setFeatureLayerVisibility: {
+    layerId: '父图层 ID', name: '唯一子图层名称',
+    index: '子图层序号，和名称二选一', visible: '是否显示',
+  },
+  setGaussianSplatShader: {
+    layerId: '高斯泼溅图层', mode: 'original, height, tint, classification',
+    color: '染色用 CSS 色值', strength: '混合系数 0–1', interval: '高度色带周期，单位米',
+  },
   getBimElement: bimParameters,
   aggregateBimElements: bimParameters,
   focusBimElements: bimParameters,
@@ -171,6 +206,7 @@ export const paramDescriptions: Record<string, Record<string, string>> = {
   filterBimElements: bimParameters,
   clearBimSelection: bimParameters,
   loadVectorTiles: {
+    vectorGeoJson: '将 GeoJSON 瓦片面绘制成填充矢量',
     source: '数据格式：tileset 或 mvt',
     id: '图层 ID', name: '图层名称', url: '3D Tiles URL 或 MVT /{z}/{x}/{y} URL',
     ionAssetId: 'Cesium ion 资产 ID', minZoom: '最小缩放级别', maxZoom: '最大缩放级别',
@@ -281,6 +317,7 @@ export const paramDescriptions: Record<string, Record<string, string>> = {
     flyTo: '是否自动定位图层（默认 true；单独控制视角时设为 false）',
   },
   addGeoJsonPrimitive: {
+    featureLayerName: '原生 GeoJSON 要素图层名称',
     flyTo: '加载后飞到图层，默认开启',
     blendOption: '缓冲图元的不透明或半透明混合模式',
     pickMetadata: '首次渲染前设置的点选附加属性，渲染后锁定',
@@ -308,6 +345,7 @@ export const paramDescriptions: Record<string, Record<string, string>> = {
     labelStyle: '标注样式（font, fillColor, outlineColor, outlineWidth, scale 等）',
     layerStyle: '实体图层样式（color, opacity, strokeWidth, pointSize；GeoJSON 主题样式 choropleth/category/randomColor/gradient 互斥）',
     imageryStyle: '影像图层视觉样式（alpha, brightness, contrast, hue, saturation, gamma）；显隐请使用 setLayerVisibility',
+    circleStyle: 'GeoJSON 图元圆点。可设置半径、颜色和描边，按数值 property 的 minimum 和 maximum 过滤，达到 threshold 后使用 aboveColor，reset 恢复。',
     primitiveStyle: 'GeoJSON Primitive 材质样式（color, opacity, outlineColor, outlineWidth, pointSize, lineWidth）；显隐请使用 setLayerVisibility',
     tileStyle: '3D Tiles 样式（Cesium3DTileStyle 表达式：color, show, pointSize, meta）',
   },
@@ -529,6 +567,8 @@ export const paramDescriptions: Record<string, Record<string, string>> = {
     fxaa: '启用 FXAA 抗锯齿',
   },
   load3dTiles: {
+    voxel: '按 URL 加载原生体素瓦片，支持 3D Tiles 2.0',
+    vectorGeoJson: '将 GeoJSON 瓦片面绘制成填充矢量',
     id: '图层ID',
     name: '图层名称',
     url: 'tileset.json 的 URL',
@@ -540,6 +580,7 @@ export const paramDescriptions: Record<string, Record<string, string>> = {
     tileStyle: '初始 Cesium3DTileStyle 表达式',
   },
   load3dGaussianSplat: {
+    ionAssetId: 'ion 资产 ID，与 URL 二选一', flyTo: '加载后飞到模型', position: '局部坐标原点 [经度,纬度,高度]',
     id: '图层ID',
     name: '图层名称',
     url: '高斯泼溅 tileset.json 的 URL',

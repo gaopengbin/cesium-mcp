@@ -95,7 +95,7 @@ Cesium MCP 使用共享工具契约和协议无关的浏览器执行层，并为
 
 ### cesium-mcp-contracts（共享契约）
 
-Contracts 包维护与传输协议无关的工具名称、描述、JSON Schema、默认值、结果结构和工具集归属。WebMCP 直接发布这些定义，Function Calling 将同一输入 Schema 映射为 `function.parameters`，MCP Runtime 则把输入和输出 Schema 包装为 SDK v2 Standard Schema，并且只在输入侧增加传输层可选参数 `sessionId`。MCP 调用发布规范的 `structuredContent`，同时保留旧客户端可读的文本 `content`。自动化一致性测试会对照全部 61 个共享工具和 Bridge 的 60 个 Executor，防止名称、描述、输入或输出 Schema 静默漂移。
+Contracts 包维护与传输协议无关的工具名称、描述、JSON Schema、默认值、结果结构和工具集归属。WebMCP 直接发布这些定义，Function Calling 将同一输入 Schema 映射为 `function.parameters`，MCP Runtime 则把输入和输出 Schema 包装为 SDK v2 Standard Schema，并且只在输入侧增加传输层可选参数 `sessionId`。MCP 调用发布规范的 `structuredContent`，同时保留旧客户端可读的文本 `content`。自动化一致性测试会对照全部 87 个共享工具和 Bridge 的 86 个 Executor，防止名称、描述、输入或输出 Schema 静默漂移。
 
 ### cesium-mcp-bridge（浏览器端）
 
@@ -112,7 +112,7 @@ Bridge 运行在**浏览器内部**，与 CesiumJS 应用共存。它：
 
 ### cesium-mcp-webmcp（浏览器适配层）
 
-WebMCP 包把共享契约注册到原生 `document.modelContext` API。默认暴露 15 个核心工具，也可以按 12 个工具集暴露全部 61 个浏览器安全工具。应用可以额外启用 3 个适配层本地的[资源句柄](/zh-CN/guide/resource-handles)工具，而不改变 Bridge 协议。它不包含 AI 模型、聊天界面、MCP 服务、WebSocket 传输层或 polyfill。
+WebMCP 包把共享契约注册到原生 `document.modelContext` API。默认暴露 15 个核心工具，也可以按 14 个工具集暴露全部 87 个浏览器安全工具。应用可以额外启用 3 个适配层本地的[资源句柄](/zh-CN/guide/resource-handles)工具，而不改变 Bridge 协议。它不包含 AI 模型、聊天界面、MCP 服务、WebSocket 传输层或 polyfill。
 
 该适配层与 `cesium-mcp-runtime` 保持独立，接入步骤见 [WebMCP 浏览器接入](/zh-CN/guide/webmcp)。
 
@@ -120,7 +120,7 @@ WebMCP 包把共享契约注册到原生 `document.modelContext` API。默认暴
 
 Runtime 是一个 **Node.js MCP 服务器**，充当 AI 智能体和浏览器之间的翻译器。它：
 
-- 通过 stdio 暴露 **62 个 MCP 命令工具**（按 **12 个工具集** 组织）+ 2 个资源
+- 通过 stdio 暴露 **88 个 MCP 命令工具**（按 **14 个工具集** 组织）+ 2 个资源
 - 运行 WebSocket + HTTP 服务器（默认端口 9100）
 - 将 MCP 工具调用转译为 Bridge 命令
 - 支持多会话路由以管理多个浏览器标签页
@@ -130,7 +130,7 @@ Runtime 是一个 **Node.js MCP 服务器**，充当 AI 智能体和浏览器之
 
 Dev 服务器是独立的 **IDE 助手**，不需要运行中的地球。它提供：
 
-- CesiumJS API 文档查询（12 个核心类）
+- CesiumJS API 文档查询（包含 BIM 和要素图层）
 - 常见模式的代码片段生成
 - Entity 模板构建器，用于生成配置
 
@@ -161,23 +161,26 @@ Dev 服务器是独立的 **IDE 助手**，不需要运行中的地球。它提�
 
 ## 工具集与动态发现
 
-62 个 Runtime 命令工具按 **12 个工具集** 组织，解决 LLM 工具选择困难：
+88 个 Runtime 命令工具按 **14 个工具集** 组织，解决 LLM 工具选择困难：
 
 | 工具集 | 工具数 | 默认启用 |
 |--------|--------|----------|
-| `view` | 7 | 是 |
-| `entity` | 9 | 是 |
-| `layer` | 6 | 是 |
-| `interaction` | 2 | 是 |
+| `view` | 8 | 是 |
+| `entity` | 10 | 是 |
+| `layer` | 10 | 是 |
+| `interaction` | 3 | 是 |
 | `camera` | 4 | — |
 | `entity-ext` | 7 | — |
 | `animation` | 8 | — |
-| `tiles` | 3 | — |
+| `tiles` | 11 | — |
 | `trajectory` | 1 | — |
 | `heatmap` | 1 | — |
 | `geolocation` | 1 | — |
+| `scene` | 3 | — |
+| `bim` | 16 | — |
+| `geometry` | 5 | — |
 
-默认启用 4 个核心工具集（约 24 个工具）。其余工具集可通过两种方式激活：
+默认启用 4 个核心工具集（31 个工具）。其余工具集可通过两种方式激活：
 
 1. **环境变量**：`CESIUM_TOOLSETS=all` 启用全部
 2. **动态发现**：两个元工具（`list_toolsets`、`enable_toolset`）允许 AI 智能体在运行时自主发现和激活工具集，无需用户手动配置
@@ -212,8 +215,8 @@ http://localhost:3216/mcp?session=project-a
 已有的 `cesium-mcp-bridge`、`cesium-mcp-runtime` 和 `cesium-mcp-dev` 使用 [changesets](https://github.com/changesets/changesets) 共享同一版本号（**fixed** 模式）。新增的 `cesium-mcp-contracts` 与 `cesium-mcp-webmcp` 使用独立的语义化版本。
 
 **主版本号.次版本号** 跟踪 CesiumJS：
-- `cesium-mcp-*@1.147.x` 对应已验证的 `cesium@~1.147.0` 基线
+- `cesium-mcp-*@1.148.1+` 对应已验证的 `cesium@~1.148.1` 基线
 
 **修订版本号** 独立迭代，用于 MCP 功能更新。
 
-恢复规则从 1.147.1 开始。2.0.0 是保留的历史编号，npm latest 指向恢复后的版本。MCP 功能更新使用 patch changeset；npm run version 会在写入前校验计划版本和已占用版本，npm run release 会再次校验。WebMCP 对 Bridge 使用 ~1.147.1，避免解析到历史 1.148.0。辅助包不跟随 Cesium 编号。
+恢复规则从 1.147.1 开始。2.0.0 是保留的历史编号，npm latest 指向恢复后的版本。MCP 功能更新使用 patch changeset；npm run version 会在写入前校验计划版本和已占用版本，npm run release 会再次校验。WebMCP 对 Bridge 使用 ~1.148.1，避免解析到历史 1.148.0。辅助包不跟随 Cesium 编号。
