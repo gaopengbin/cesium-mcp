@@ -10,10 +10,10 @@
   <meta property="og:image" content="https://cesium-browser-agent.pages.dev/favicon.svg">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="shortcut icon" href="/favicon.svg">
-  <script src="https://cdn.jsdelivr.net/npm/cesium-mcp-webmcp@1.0.1/dist/cesium-mcp-webmcp.browser.global.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/cesium-mcp-webmcp@1.1.0/dist/cesium-mcp-webmcp.browser.global.js"></script>
   <script>
     if (!globalThis.CesiumMcpWebMcp) {
-      document.write('<script src="https://cdn.jsdelivr.net/npm/cesium-mcp-webmcp@0.4.0/dist/cesium-mcp-webmcp.browser.global.js"><\/script>')
+      document.write('<script src="https://unpkg.com/cesium-mcp-webmcp@1.1.0/dist/cesium-mcp-webmcp.browser.global.js"><\/script>')
     }
   </script>
   <script src="./tool-router.js"></script>
@@ -22,10 +22,10 @@
   <title>CesiumJS AI Agent - Browser Only</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-  <link rel="preload" as="style" href="https://cesium.com/downloads/cesiumjs/releases/1.147/Build/Cesium/Widgets/widgets.css" onload="this.onload=null;this.rel='stylesheet'">
+  <link rel="preload" as="style" href="https://cesium.com/downloads/cesiumjs/releases/1.148.1/Build/Cesium/Widgets/widgets.css" onload="this.onload=null;this.rel='stylesheet'">
   <noscript>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
-    <link href="https://cesium.com/downloads/cesiumjs/releases/1.147/Build/Cesium/Widgets/widgets.css" rel="stylesheet">
+    <link href="https://cesium.com/downloads/cesiumjs/releases/1.148.1/Build/Cesium/Widgets/widgets.css" rel="stylesheet">
   </noscript>
   <style>
     :root {
@@ -362,7 +362,7 @@
   </div>
   <div class="product-badges" aria-label="Demo capabilities" data-i18n-aria-label="demoCapabilities">
     <span class="product-badge live" data-i18n="webMcpLive">WebMCP live</span>
-    <span class="product-badge" data-i18n="toolCountBadge">61 WebMCP tools</span>
+    <span class="product-badge" data-i18n="toolCountBadge">87 WebMCP tools</span>
     <span class="product-badge" data-i18n="noMcpServer">No MCP server</span>
     <span class="product-badge ai-usage-badge" id="aiUsageBadge" data-state="normal">AI --</span>
   </div>
@@ -447,7 +447,7 @@
       <select class="tool-mode-select" id="toolModeSelect" onchange="setToolMode(this.value)">
         <option value="auto">Auto routing</option>
         <option value="core">Core 15</option>
-        <option value="all">All 61</option>
+        <option value="all">All 87</option>
         <optgroup id="manualToolsetOptions" label="Manual toolset"></optgroup>
       </select>
       <span class="active-tool-summary" id="activeToolSummary" aria-live="polite">15 tools</span>
@@ -522,7 +522,7 @@ const I18N = {
     brandTagline: 'A live globe with tools for AI agents',
     demoCapabilities: 'Demo capabilities',
     webMcpLive: 'WebMCP live',
-    toolCountBadge: '61 WebMCP tools',
+    toolCountBadge: '87 WebMCP tools',
     noMcpServer: 'No MCP server',
     interactiveDemo: 'Interactive demo',
     askTheGlobe: 'Ask the globe',
@@ -553,7 +553,7 @@ const I18N = {
     toolModeLabel: 'AI tools',
     toolModeAuto: 'Auto routing',
     toolModeCore: 'Core 15',
-    toolModeAll: 'All 61 · advanced',
+    toolModeAll: 'All 87 · advanced',
     toolModeManual: 'Manual toolset',
     toolSelectionSummary: '{count} tools · {scope}',
     toolScopeCore: 'core',
@@ -600,7 +600,7 @@ const I18N = {
     brandTagline: '面向 AI 智能体的实时三维地球工具',
     demoCapabilities: '演示能力',
     webMcpLive: 'WebMCP 已启用',
-    toolCountBadge: '61 个 WebMCP 工具',
+    toolCountBadge: '87 个 WebMCP 工具',
     noMcpServer: '无需 MCP 服务',
     interactiveDemo: '交互式体验',
     askTheGlobe: '向地球提问',
@@ -631,7 +631,7 @@ const I18N = {
     toolModeLabel: 'AI 工具',
     toolModeAuto: '自动调度',
     toolModeCore: '核心 15 个',
-    toolModeAll: '全部 61 个 · 高级',
+    toolModeAll: '全部 87 个 · 高级',
     toolModeManual: '手动选择工具集',
     toolSelectionSummary: '{count} 个工具 · {scope}',
     toolScopeCore: '核心',
@@ -675,6 +675,15 @@ const I18N = {
 }
 
 const TOOL_DESCRIPTIONS_ZH = {
+  getBimPropertyIndexStatus: '查询 BIM 属性索引状态',
+  listBimProperties: '分页发现 BIM 属性键和类型',
+  listBimPropertyValues: '按属性键和类型分页枚举 BIM 属性值',
+  listBimRevisions: '按从新到旧的顺序查询同一模型的版本',
+  listBimChanges: '分页读取已完成的 ion 变更报告，用 nextPage 翻页并保留筛选条件',
+  visualizeBimChanges: '用匹配的报告和两版模型显示全部增删改。旧版仅显示删除项，新版标记新增和修改。对两层分别调用 clearBimSelection 恢复',
+  listFeatureLayers: '列出已发现的 MVT 源图层、3D Tiles 分组或已命名的 GeoJSON 要素图层',
+  setFeatureLayerVisibility: '用唯一名称或从零开始的序号设置子图层显隐，保留父图层状态',
+  setGaussianSplatShader: '为高斯泼溅设置高度、染色或分类着色。分类需要 FEATURE_ID_0，original 恢复原样',
   getBimTree: '读取 BIM 模型树子节点',
   getBimElementParents: '读取 BIM 构件根到叶的层级路径',
   snapBimElement: '使用官方 IonSnapService 精确吸附 BIM 构件',
@@ -756,6 +765,8 @@ const TOOL_DESCRIPTIONS_ZH = {
 }
 
 const TOOLSET_LABELS_ZH = {
+  bim: 'BIM 构件与版本',
+  geometry: '几何与捕捉',
   view: '视图与视点',
   entity: '基础实体',
   layer: '图层管理',
@@ -968,10 +979,10 @@ function setWebMcpStatus(state, titleKey, detailKey, variables = {}) {
 // ============================================================
 // Cesium Init
 // ============================================================
-const CESIUM_SCRIPT_URL = 'https://cesium.com/downloads/cesiumjs/releases/1.147/Build/Cesium/Cesium.js'
-const NATURAL_EARTH_URL = 'https://cesium.com/downloads/cesiumjs/releases/1.147/Build/Cesium/Assets/Textures/NaturalEarthII'
-const BRIDGE_SCRIPT_URL = 'https://cdn.jsdelivr.net/npm/cesium-mcp-bridge@1.147.1/dist/cesium-mcp-bridge.browser.global.js'
-const BRIDGE_FALLBACK_URL = 'https://cdn.jsdelivr.net/npm/cesium-mcp-bridge@latest/dist/cesium-mcp-bridge.browser.global.js'
+const CESIUM_SCRIPT_URL = 'https://cesium.com/downloads/cesiumjs/releases/1.148.1/Build/Cesium/Cesium.js'
+const NATURAL_EARTH_URL = 'https://cesium.com/downloads/cesiumjs/releases/1.148.1/Build/Cesium/Assets/Textures/NaturalEarthII'
+const BRIDGE_SCRIPT_URL = 'https://cdn.jsdelivr.net/npm/cesium-mcp-bridge@1.148.1/dist/cesium-mcp-bridge.browser.global.js'
+const BRIDGE_FALLBACK_URL = BRIDGE_SCRIPT_URL.replace('https://cdn.jsdelivr.net/npm/', 'https://unpkg.com/')
 
 function loadCesiumRuntime() {
   if (window.Cesium) return Promise.resolve(window.Cesium)

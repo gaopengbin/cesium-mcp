@@ -12,11 +12,13 @@ import { awaitOperation, checkOperation, discardResource } from '../operation'
 import { readTileFeature } from './tile-selection.js'
 import { loadedVectorPrimitives, pickDrapedVectorFeature } from './vector-picking.js'
 import type { TileFeatureResult } from './tile-selection.js'
-import type { LoadVectorTilesParams } from '../types.js'
+import type { LoadVectorTilesParams, SetFeatureLayerVisibilityParams, SetGaussianSplatShaderParams } from '../types.js'
+import { createSplatShader, releaseSplatShader } from './splat-shader.js'
+import { worldPosition } from './advanced.js'
 
 // ==================== 图层状态（由 Bridge 实例持有） ====================
 
-interface CesiumRefs {
+export interface CesiumRefs {
   dataSource?: Cesium.GeoJsonDataSource | Cesium.CzmlDataSource | Cesium.KmlDataSource
   entity?: Cesium.Entity
   labelEntities?: Cesium.Entity[]
@@ -27,6 +29,12 @@ interface CesiumRefs {
   bimRevision?: number
   bimFocusRevision?: number
   provider?: any
+  geoJsonProvider?: Cesium.GeoJsonFeatureLayerProvider
+  voxel?: Cesium.VoxelPrimitive
+  circles?: Cesium.CircleVectorPrimitive
+  splat?: boolean
+  shader?: Cesium.CustomShader
+  originalShader?: Cesium.CustomShader
   primitive?: any
   imageryLayer?: Cesium.ImageryLayer
   styleEntities?: Cesium.Entity[]
@@ -63,7 +71,7 @@ export class LayerManager {
 
   pickTileFeature(position: Cesium.Cartesian2): unknown {
     const picked = this._viewer.scene.pick(position)
-    if (picked?.id instanceof Cesium.Entity) return picked
+    if (picked?.id instanceof Cesium.Entity || picked?.getPropertyIds || picked?.parentPrimitive) return picked
     const tilesets = [...this._cesiumRefs.values()].flatMap(refs => refs.tileset ? [refs.tileset] : [])
     return pickDrapedVectorFeature(this._viewer.scene, position, tilesets, picked) ?? picked
   }
@@ -100,6 +108,11 @@ export class LayerManager {
   /** Release Bridge-owned bookkeeping without removing application scene content. */
   dispose(): void {
     for (const refs of this._cesiumRefs.values()) {
+      if (refs.circles && !this._viewer.isDestroyed?.()) {
+        this._viewer.scene.primitives.remove(refs.circles)
+        if (refs.primitive?.points) refs.primitive.points.show = true
+      }
+      releaseSplatShader(refs)
       refs.bimRevision = (refs.bimRevision ?? 0) + 1
       refs.bimFocusRevision = (refs.bimFocusRevision ?? 0) + 1
       if (refs.bimSelectionStyle && refs.tileset?.style === refs.bimSelectionStyle) refs.tileset.style = refs.bimBaseStyle!
@@ -288,7 +301,17 @@ export class LayerManager {
     }
 
     let primitive: any
-    if (url) {
+    let geoJsonProvider: Cesium.GeoJsonFeatureLayerProvider | undefined
+    if (params.featureLayerName !== undefined) {
+      if (!params.featureLayerName.trim()) throw new Error('Expected a non-empty feature layer name')
+      // 1.148.1 has a public provider but its primitive factory is experimental and untyped.
+      if (typeof GeoJsonPrimitive.fromProvider !== 'function') throw new Error('GeoJSON feature layer rendering requires CesiumJS 1.148.1')
+      const options = { name: params.featureLayerName }
+      geoJsonProvider = url
+        ? await awaitOperation(Cesium.GeoJsonFeatureLayerProvider.fromUrl(url, options), signal)
+        : Cesium.GeoJsonFeatureLayerProvider.fromGeoJson(data, options)
+      primitive = GeoJsonPrimitive.fromProvider(geoJsonProvider, opts)
+    } else if (url) {
       primitive = await awaitOperation(GeoJsonPrimitive.fromUrl(url, opts), signal, discardResource)
     } else {
       primitive = GeoJsonPrimitive.fromGeoJson(data, opts)
@@ -317,7 +340,7 @@ export class LayerManager {
       visible: show !== false,
       color: '#10B981',
     }
-    this._cesiumRefs.set(layerId, { primitive })
+    this._cesiumRefs.set(layerId, { primitive, geoJsonProvider })
     this._layers.push(info)
 
     if (params.flyTo !== false) this._viewer.flyTo(primitive, { duration: 1.5 }).catch(() => {
@@ -419,6 +442,9 @@ export class LayerManager {
       if (refs.labelEntities) {
         for (const e of refs.labelEntities) this._viewer.entities.remove(e)
       }
+      releaseSplatShader(refs)
+      if (refs.circles) this._viewer.scene.primitives.remove(refs.circles)
+      if (refs.voxel) this._viewer.scene.primitives.remove(refs.voxel)
       if (refs.provider) this._viewer.scene.primitives.remove(refs.provider)
       else if (refs.tileset) this._viewer.scene.primitives.remove(refs.tileset)
       if (refs.primitive) this._viewer.scene.primitives.remove(refs.primitive)
@@ -455,9 +481,11 @@ export class LayerManager {
       for (const e of refs.labelEntities) e.show = visible
     }
     if (refs.tileset) refs.tileset.show = visible
+    if (refs.voxel) refs.voxel.show = visible
     if (refs.provider) refs.provider.show = visible
     if (!visible && this._selectedTileFeature?.layerId === id) this._selectedTileFeature = null
     if (refs.primitive) refs.primitive.show = visible
+    if (refs.circles) refs.circles.show = visible && (refs.geoJsonProvider?.featureLayers.get(0).show ?? true)
     if (refs.imageryLayer) refs.imageryLayer.show = visible
     if (refs.movingEntity) refs.movingEntity.show = visible
     if (refs.trailEntity) refs.trailEntity.show = visible
@@ -477,6 +505,7 @@ export class LayerManager {
     if (refs.labelEntities?.length) { this._viewer.flyTo(refs.labelEntities); return }
     if (refs.entity) { this._viewer.flyTo(refs.entity); return }
     if (refs.tileset) { this._viewer.flyTo(refs.tileset); return }
+    if (refs.voxel) { this._viewer.camera.flyToBoundingSphere(refs.voxel.boundingSphere); return }
     if (refs.primitive) { this._viewer.flyTo(refs.primitive); return }
     if (refs.movingEntity) { this._viewer.flyTo(refs.movingEntity); return }
   }
@@ -552,6 +581,22 @@ export class LayerManager {
       return true
     }
 
+    if (params.circleStyle) {
+      if (!refs?.primitive?.points) throw new Error('circleStyle requires a GeoJSON primitive with point features')
+      const source = refs.primitive
+      const next = params.circleStyle.reset ? undefined : createCircles(source, params.circleStyle)
+      if (next) {
+        next.show = layer.visible && (refs.geoJsonProvider?.featureLayers.get(0).show ?? true)
+        this._viewer.scene.primitives.add(next)
+      }
+      if (refs.circles) this._viewer.scene.primitives.remove(refs.circles)
+      refs.circles = next
+      source.points.show = !next
+      if (this._selectedTileFeature?.layerId === params.layerId) this._selectedTileFeature = null
+      this._viewer.scene.requestRender()
+      return true
+    }
+
     const primitiveStyle = params.primitiveStyle
     if (primitiveStyle && refs?.primitive) {
       if (!isValidPrimitiveLayerStyle(primitiveStyle)) return false
@@ -604,6 +649,15 @@ export class LayerManager {
     if (!layer) throw new Error(`Layer not found: ${params.layerId}`)
 
     const refs = this._cesiumRefs.get(params.layerId)
+
+    if (refs?.voxel) {
+      const { names, types, dimensions, shape } = refs.voxel.provider
+      return {
+        layerId: layer.id, layerName: layer.name, entityCount: 0,
+        fields: names.map((name, index) => ({ name, type: types[index]! })),
+        metadata: { extras: { shape, dimensions: [dimensions.x, dimensions.y, dimensions.z] } },
+      }
+    }
 
     // 3D Tiles: 从已加载瓦片的 feature batch table 中提取字段
     if (refs?.tileset) {
@@ -748,7 +802,25 @@ export class LayerManager {
 
     if (!url && !ionAssetId) throw new Error('Either "url" or "ionAssetId" must be provided')
 
-    const options = { maximumScreenSpaceError, ...this.vectorDrapeOptions(params) }
+    if (params.voxel) {
+      if (!url || ionAssetId || params.vectorGeoJson || params.tileStyle || params.clampToGround || params.clampTarget || heightOffset) {
+        throw new Error('Voxel layers require a tileset URL without ionAssetId, vector options or height offset')
+      }
+      const provider = await awaitOperation(Cesium.Cesium3DTilesVoxelProvider.fromUrl(url), signal)
+      checkOperation(signal)
+      const voxel = new Cesium.VoxelPrimitive({ provider })
+      voxel.nearestSampling = true
+      this.removeLayer(layerId)
+      this._viewer.scene.primitives.add(voxel)
+      const info = { id: layerId, name: name ?? 'Voxel', type: 'voxel', visible: true, color: '#8B5CF6' }
+      this._cesiumRefs.set(layerId, { voxel })
+      this._layers.push(info)
+      if (params.flyTo !== false) this._viewer.camera.flyToBoundingSphere(voxel.boundingSphere, { duration: 1.5 })
+      this._viewer.scene.requestRender()
+      return info
+    }
+
+    const options = { maximumScreenSpaceError, vectorGeoJson: params.vectorGeoJson, ...this.vectorDrapeOptions(params) }
     const tileset = await awaitOperation(ionAssetId
       ? Cesium.Cesium3DTileset.fromIonAssetId(ionAssetId, options)
       : Cesium.Cesium3DTileset.fromUrl(url!, options), signal, discardResource)
@@ -804,6 +876,7 @@ export class LayerManager {
 
   async loadVectorTiles(params: LoadVectorTilesParams, signal?: AbortSignal): Promise<LayerInfo> {
     checkOperation(signal)
+    if (params.voxel) throw new Error('Use load3dTiles for voxel layers')
     if (params.source === 'tileset') return this.load3dTiles(params, signal)
     if (params.source !== 'mvt') throw new Error('Unknown vector tile source')
     if (params.ionAssetId) throw new Error('MVT requires an XYZ URL, not an ion asset ID')
@@ -812,14 +885,19 @@ export class LayerManager {
     if (!decodeURIComponent(new URL(params.url).pathname).includes('/{z}/{x}/{y}')) throw new Error('MVT URL must use /{z}/{x}/{y} path order in this Cesium build')
     const { minZoom = 0, maxZoom = 6, extent } = params
     if (![minZoom, maxZoom].every(value => Number.isInteger(value) && value >= 0 && value <= 22)) throw new Error('MVT zoom levels must be integers from 0 to 22')
-    if (minZoom > maxZoom || maxZoom > 8 && !extent) throw new Error('MVT requires a bounded extent for zoom levels above 8')
+    if (minZoom > maxZoom) throw new Error('MVT minZoom must not exceed maxZoom')
+    if (params.vectorGeoJson) throw new Error('vectorGeoJson only applies to tilesets')
     if (extent && (extent.length !== 4 || extent[0] >= extent[2] || extent[1] >= extent[3])) throw new Error('Invalid MVT extent')
-    const scheme = new Cesium.WebMercatorTilingScheme()
     const bounds = extent ?? [-180, -85, 180, 85]
     if (bounds.some(value => !Number.isFinite(value)) || bounds[0]! < -180 || bounds[2]! > 180 || bounds[1]! < -85.051129 || bounds[3]! > 85.051129) throw new Error('MVT extent must be inside Web Mercator bounds')
-    const northwest = scheme.positionToTileXY(Cesium.Cartographic.fromDegrees(bounds[0]!, bounds[3]!), maxZoom)!
-    const southeast = scheme.positionToTileXY(Cesium.Cartographic.fromDegrees(bounds[2]!, bounds[1]!), maxZoom)!
-    if ((southeast.x - northwest.x + 1) * (southeast.y - northwest.y + 1) > 50000) throw new Error('MVT coverage is too large; reduce extent or maxZoom')
+    // Children are lazy, but the engine still descends to minZoom before it can draw content.
+    if (minZoom > 8) {
+      if (!extent) throw new Error('High MVT minZoom requires an extent')
+      const scheme = new Cesium.WebMercatorTilingScheme()
+      const nw = scheme.positionToTileXY(Cesium.Cartographic.fromDegrees(extent[0], extent[3]), minZoom)
+      const se = scheme.positionToTileXY(Cesium.Cartographic.fromDegrees(extent[2], extent[1]), minZoom)
+      if (!nw || !se || (se.x - nw.x + 1) * (se.y - nw.y + 1) > 50000) throw new Error('MVT coverage is too large at minZoom')
+    }
     const C = Cesium as any
     if (!C.MVTDataProvider) throw new Error('This Cesium version does not support MVTDataProvider')
     const provider = await awaitOperation<{ tileset: Cesium.Cesium3DTileset; destroy(): void }>(C.MVTDataProvider.fromUrl(params.url, { minZoom, maxZoom, ...(extent ? { extent: Cesium.Rectangle.fromDegrees(...extent) } : {}), featureIdProperty: params.featureIdProperty, ...this.vectorDrapeOptions(params) }), signal, discardResource)
@@ -843,6 +921,56 @@ export class LayerManager {
   }
 
 
+  private featureLayers(layerId: string): Cesium.FeatureLayerCollection {
+    const refs = this._cesiumRefs.get(layerId)
+    const layers = refs?.provider?.featureLayers ?? refs?.geoJsonProvider?.featureLayers ?? refs?.tileset?.featureLayers
+    if (!layers) throw new Error('Expected managed MVT, 3D Tiles or GeoJSON with featureLayerName')
+    return layers
+  }
+
+  listFeatureLayers(layerId: string) {
+    const layers = this.featureLayers(layerId)
+    const items = Array.from({ length: layers.length }, (_, index) => {
+      const layer = layers.get(index)
+      return { index, name: layer.name ?? null, visible: layer.show }
+    })
+    return { layerId, items, scope: 'Discovered layers. MVT may add layers as tiles stream.' }
+  }
+
+  setFeatureLayerVisibility(params: SetFeatureLayerVisibilityParams) {
+    const { layerId, name, visible } = params
+    const layers = this.featureLayers(layerId)
+    if (typeof visible !== 'boolean' || (params.index === undefined) === (name === undefined)) throw new Error('Specify visible and exactly one name or index')
+    let index = params.index
+    if (name !== undefined) {
+      const matches = this.listFeatureLayers(layerId).items.filter(item => item.name === name)
+      if (matches.length !== 1) throw new Error('No unique layer with that name. List feature layers and use an index')
+      index = matches[0]!.index
+    }
+    if (index === undefined || !Number.isSafeInteger(index) || index < 0 || index >= layers.length) throw new Error('Feature layer index out of range')
+    const layer = layers.get(index)
+    layer.show = visible
+    const refs = this._cesiumRefs.get(layerId)
+    if (refs?.circles) refs.circles.show = visible && refs.primitive.show
+    if (!visible && this._selectedTileFeature?.layerId === layerId) this._selectedTileFeature = null
+    this._viewer.scene.requestRender()
+    return { layerId, index, name: layer.name ?? null, visible }
+  }
+
+  setGaussianSplatShader(params: SetGaussianSplatShaderParams) {
+    const refs = this._cesiumRefs.get(params.layerId)
+    if (!refs?.tileset || !refs.splat) throw new Error('Use load3dGaussianSplat first')
+    const shader = createSplatShader(refs.tileset, params)
+    releaseSplatShader(refs)
+    if (shader) {
+      refs.originalShader = refs.tileset.customShader
+      refs.shader = shader
+      refs.tileset.customShader = shader
+    }
+    this._viewer.scene.requestRender()
+    return { layerId: params.layerId, mode: params.mode }
+  }
+
   // ==================== addGaussianSplat ====================
   async addGaussianSplat(params: AddGaussianSplatParams, signal?: AbortSignal): Promise<LayerInfo> {
     checkOperation(signal)
@@ -850,15 +978,20 @@ export class LayerManager {
     const layerId = id ?? `gaussian_splat_${Date.now()}`
     const layerName = name ?? '3D Gaussian Splat'
 
-    const tileset = await awaitOperation(Cesium.Cesium3DTileset.fromUrl(url, {
+    if (!!url === !!params.ionAssetId) throw new Error('Supply exactly one Gaussian splat URL or ionAssetId')
+    const options = {
       maximumScreenSpaceError,
-    }), signal, discardResource)
+      ...(params.position ? { modelMatrix: Cesium.Transforms.eastNorthUpToFixedFrame(worldPosition(params.position)) } : {}),
+    }
+    const tileset = await awaitOperation(params.ionAssetId
+      ? Cesium.Cesium3DTileset.fromIonAssetId(params.ionAssetId, options)
+      : Cesium.Cesium3DTileset.fromUrl(url!, options), signal, discardResource)
     checkOperation(signal, tileset)
     this.removeLayer(layerId)
     tileset.show = show
 
     this._viewer.scene.primitives.add(tileset)
-    this._viewer.flyTo(tileset, { duration: 1.5 })
+    if (params.flyTo !== false) this._viewer.flyTo(tileset, { duration: 1.5 })
 
     const info: LayerInfo = {
       id: layerId,
@@ -867,7 +1000,7 @@ export class LayerManager {
       visible: show,
       color: '#10B981',
     }
-    this._cesiumRefs.set(layerId, { tileset })
+    this._cesiumRefs.set(layerId, { tileset, splat: true })
     this._layers.push(info)
     return info
   }
@@ -1229,6 +1362,33 @@ function applyImageryLayerStyle(layer: Cesium.ImageryLayer, style: ImageryLayerS
       (layer as any)[key] = value
     }
   }
+}
+
+function createCircles(source: Cesium.GeoJsonPrimitive, style: NonNullable<UpdateLayerStyleParams['circleStyle']>) {
+  const { radius = 5, outlineWidth = 0, property, minimum, maximum, threshold } = style
+  if (!Number.isFinite(radius) || radius < 0.01 || radius > 256 || !Number.isFinite(outlineWidth) || outlineWidth < 0 || outlineWidth > 64) {
+    throw new Error('Invalid circle radius or outlineWidth')
+  }
+  if ([minimum, maximum, threshold].some(value => value !== undefined && !Number.isFinite(value))
+    || (minimum !== undefined && maximum !== undefined && minimum > maximum)) throw new Error('Invalid numeric circle limits')
+  if ((minimum !== undefined || maximum !== undefined || threshold !== undefined) && !property?.trim()) throw new Error('Expected a numeric circle property')
+  if (style.aboveColor !== undefined && threshold === undefined) throw new Error('aboveColor requires a threshold')
+  const color = Cesium.Color.fromCssColorString(style.color ?? 'white')
+  const above = Cesium.Color.fromCssColorString(style.aboveColor ?? 'orange')
+  const outlineColor = Cesium.Color.fromCssColorString(style.outlineColor ?? 'black')
+  if (!color || !above || !outlineColor) throw new Error('Invalid CSS circle color')
+  const value = (point: Cesium.BufferPoint) => {
+    const raw = source.properties[point.featureId]?.[property!]
+    return typeof raw === 'number' ? raw : NaN
+  }
+  return new Cesium.CircleVectorPrimitive({
+    collection: source.points!, radius, outlineWidth, outlineColor,
+    color: threshold === undefined ? color : (point: Cesium.BufferPoint) => value(point) >= threshold ? above : color,
+    filter: minimum === undefined && maximum === undefined ? undefined : (point: Cesium.BufferPoint) => {
+      const n = value(point)
+      return Number.isFinite(n) && n >= (minimum ?? -Infinity) && n <= (maximum ?? Infinity)
+    },
+  })
 }
 
 function isValidPrimitiveLayerStyle(style: PrimitiveLayerStyle): boolean {

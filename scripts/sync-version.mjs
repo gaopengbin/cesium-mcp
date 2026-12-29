@@ -74,7 +74,7 @@ updateJson('worker/dev-server-card.json', ['serverInfo.version'], devVersion, tr
 const browserExamplePath = resolve(root, 'examples/browser-agent/index.html')
 const browserExample = readFileSync(browserExamplePath, 'utf8')
   .replace(/(BRIDGE_SCRIPT_URL = 'https:\/\/cdn\.jsdelivr\.net\/npm\/cesium-mcp-bridge@)[^/]+/, `$1${bridgeVersion}`)
-  .replace(/(<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/cesium-mcp-webmcp@)[^/]+/, `$1${webMcpVersion}`)
+  .replace(/(<script src="https:\/\/(?:cdn\.jsdelivr\.net\/npm|unpkg\.com)\/cesium-mcp-webmcp@)[^/]+/g, `$1${webMcpVersion}`)
 writeFileSync(browserExamplePath, browserExample, 'utf8')
 
 console.log('Done.')

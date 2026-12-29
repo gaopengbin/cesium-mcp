@@ -1,5 +1,7 @@
 # cesium-mcp-bridge
 
+1.148.1 adds BIM property discovery and revision comparisons, vector sublayers, circle filters, splat shaders and 3D Tiles 2.0.
+
 **Usage statistics are on by default**, with a browser console notice. Pass `{ telemetry: false }` to `CesiumBridge`, or set `globalThis.CESIUM_MCP_TELEMETRY_DISABLED=true` before initialization. [Collected fields and privacy](https://gaopengbin.github.io/cesium-mcp/guide/telemetry.html).
 
 **English** | [中文](README.zh-CN.md)
@@ -25,11 +27,11 @@ AI Agent --> SSE / MCP / WebSocket --> cesium-mcp-bridge --> Cesium Viewer
 npm install cesium-mcp-bridge cesium
 ```
 
-> `cesium` is a peer dependency (compatible with `~1.147.0`).
+> `cesium` is a peer dependency (compatible with `~1.148.1`).
 
 ## Vector tiles
 
-With CesiumJS 1.147, `bridge.loadVectorTiles()` loads MVT URL templates or vector 3D Tiles. `bridge.getSelectedTileFeature()` reads attributes from the clicked feature. Use `bridge.layerManager.updateLayerStyle({ layerId, tileStyle: { color: "color('#ff8800')", lineWidth: 7 } })` to restyle its layer, then inspect `getLayerSchema().metadata.tileStyle`. Clamping supports terrain, 3D Tiles or both. Clamped line/polygon picking is experimental and bounded; see the [vector tiles guide](https://gaopengbin.github.io/cesium-mcp/guide/vector-tiles).
+With CesiumJS 1.148.1, `bridge.loadVectorTiles()` loads MVT URL templates or vector 3D Tiles. `bridge.getSelectedTileFeature()` reads attributes from the clicked feature. Use `bridge.layerManager.updateLayerStyle({ layerId, tileStyle: { color: "color('#ff8800')", lineWidth: 7 } })` to restyle its layer, then inspect `getLayerSchema().metadata.tileStyle`. Clamping supports terrain, 3D Tiles or both. Clamped line/polygon picking is experimental and bounded; see the [vector tiles guide](https://gaopengbin.github.io/cesium-mcp/guide/vector-tiles).
 
 ## Quick Start
 
@@ -220,6 +222,7 @@ import type {
 
 | cesium-mcp-bridge | Cesium |
 |-------------------|--------|
+| 1.148.1+ (1.148.x) | ~1.148.1 (Node >=22.17.0) |
 | 1.147.1+ (1.147.x) | ~1.147.0 (Node >=22.17.0) |
 | 2.0.0 (historical numbering) | ~1.147.0 |
 | 1.145.x | ~1.143.0 / ~1.145.0 |

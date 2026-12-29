@@ -117,6 +117,7 @@ interface AddGeoJsonLayerParams {
     };
 }
 interface AddGeoJsonPrimitiveParams {
+    featureLayerName?: string;
     id?: string;
     name?: string;
     data?: any;
@@ -146,6 +147,8 @@ interface SetBasemapParams {
     url?: string;
 }
 interface Load3dTilesParams {
+    voxel?: boolean;
+    vectorGeoJson?: boolean;
     id?: string;
     name?: string;
     url?: string;
@@ -177,7 +180,37 @@ interface BimElement {
         radius?: number;
     };
 }
+interface BimPageParams extends BimLayerParams {
+    top?: number;
+    continuationToken?: string;
+}
+type BimPropertyType = 'number' | 'string' | 'boolean';
+interface ListBimPropertyValuesParams extends BimPageParams {
+    propertyKey: string;
+    type: BimPropertyType;
+}
+interface ListBimRevisionsParams extends BimLayerParams {
+    page?: number;
+    limit?: number;
+}
+type BimChange = 'Inserted' | 'Updated' | 'Deleted';
+interface ListBimChangesParams {
+    reportAssetId: number;
+    page?: number;
+    filter?: BimChange;
+}
+interface VisualizeBimChangesParams {
+    reportAssetId: number;
+    previousLayerId: string;
+    latestLayerId: string;
+    insertedColor?: string;
+    updatedColor?: string;
+    deletedColor?: string;
+    isolate?: boolean;
+    maxElements?: number;
+}
 interface QueryBimElementsParams extends BimLayerParams {
+    includeProperties?: string[];
     filter?: Record<string, unknown> | string;
     top?: number;
     continuationToken?: string;
@@ -275,10 +308,26 @@ interface LoadVectorTilesParams extends Load3dTilesParams {
     extent?: [number, number, number, number];
     featureIdProperty?: string;
 }
+interface SetFeatureLayerVisibilityParams {
+    layerId: string;
+    name?: string;
+    index?: number;
+    visible: boolean;
+}
+interface SetGaussianSplatShaderParams {
+    layerId: string;
+    mode: 'original' | 'height' | 'tint' | 'classification';
+    color?: string;
+    strength?: number;
+    interval?: number;
+}
 interface AddGaussianSplatParams {
     id?: string;
     name?: string;
-    url: string;
+    url?: string;
+    ionAssetId?: number;
+    position?: GeographicPosition;
+    flyTo?: boolean;
     maximumScreenSpaceError?: number;
     show?: boolean;
 }
@@ -403,6 +452,18 @@ interface UpdateLayerStyleParams {
     layerStyle?: LayerStyle;
     imageryStyle?: ImageryLayerStyle;
     primitiveStyle?: PrimitiveLayerStyle;
+    circleStyle?: {
+        reset?: boolean;
+        radius?: number;
+        color?: string;
+        outlineColor?: string;
+        outlineWidth?: number;
+        property?: string;
+        minimum?: number;
+        maximum?: number;
+        threshold?: number;
+        aboveColor?: string;
+    };
     tileStyle?: {
         color?: string | {
             conditions: [string, string][];
@@ -798,6 +859,12 @@ interface CesiumRefs {
     bimRevision?: number;
     bimFocusRevision?: number;
     provider?: any;
+    geoJsonProvider?: Cesium.GeoJsonFeatureLayerProvider;
+    voxel?: Cesium.VoxelPrimitive;
+    circles?: Cesium.CircleVectorPrimitive;
+    splat?: boolean;
+    shader?: Cesium.CustomShader;
+    originalShader?: Cesium.CustomShader;
     primitive?: any;
     imageryLayer?: Cesium.ImageryLayer;
     styleEntities?: Cesium.Entity[];
@@ -845,6 +912,26 @@ declare class LayerManager {
     load3dTiles(params: Load3dTilesParams, signal?: AbortSignal): Promise<LayerInfo>;
     private vectorDrapeOptions;
     loadVectorTiles(params: LoadVectorTilesParams, signal?: AbortSignal): Promise<LayerInfo>;
+    private featureLayers;
+    listFeatureLayers(layerId: string): {
+        layerId: string;
+        items: {
+            index: number;
+            name: string | null;
+            visible: boolean;
+        }[];
+        scope: string;
+    };
+    setFeatureLayerVisibility(params: SetFeatureLayerVisibilityParams): {
+        layerId: string;
+        index: number;
+        name: string | null;
+        visible: boolean;
+    };
+    setGaussianSplatShader(params: SetGaussianSplatShaderParams): {
+        layerId: string;
+        mode: "original" | "height" | "tint" | "classification";
+    };
     addGaussianSplat(params: AddGaussianSplatParams, signal?: AbortSignal): Promise<LayerInfo>;
     loadTerrain(params: LoadTerrainParams, signal?: AbortSignal): Promise<void>;
     loadImageryService(params: LoadImageryServiceParams, signal?: AbortSignal): Promise<LayerInfo>;
@@ -996,6 +1083,42 @@ declare class CesiumBridge {
     private _emit;
 }
 
+declare function getBimPropertyIndexStatus(manager: LayerManager, params: BimLayerParams, signal?: AbortSignal): Promise<{
+    layerId: string;
+    status: string;
+    requestedAt: any;
+    updatedAt: any;
+}>;
+declare function listBimProperties(manager: LayerManager, params: BimPageParams, signal?: AbortSignal): Promise<{
+    continuationToken?: string | undefined;
+    layerId: string;
+    items: {
+        propertyKey: string;
+        type: BimPropertyType;
+    }[];
+    total: any;
+}>;
+declare function listBimPropertyValues(manager: LayerManager, params: ListBimPropertyValuesParams, signal?: AbortSignal): Promise<{
+    continuationToken?: string | undefined;
+    layerId: string;
+    items: {
+        value: any;
+        displayValue: any;
+        units: any;
+    }[];
+    total: any;
+    propertyKey: string;
+    type: BimPropertyType;
+}>;
+declare function listBimRevisions(manager: LayerManager, params: ListBimRevisionsParams, signal?: AbortSignal): Promise<{
+    layerId: string;
+    page: number;
+    items: {
+        assetId: number;
+        name: string;
+        creationTimestamp: string;
+    }[];
+}>;
 declare function queryBimElements(manager: LayerManager, params: QueryBimElementsParams, signal?: AbortSignal): Promise<BimElementPage>;
 declare function getBimElement(manager: LayerManager, params: GetBimElementParams, signal?: AbortSignal): Promise<BimElement>;
 declare function getBimTree(manager: LayerManager, params: GetBimTreeParams, signal?: AbortSignal): Promise<{
@@ -1055,6 +1178,28 @@ declare function focusBimElements(viewer: Cesium.Viewer, manager: LayerManager, 
     radius: number;
 }>;
 
+declare function listBimChanges(params: ListBimChangesParams, signal?: AbortSignal): Promise<{
+    reportAssetId: number;
+    page: number;
+    items: {
+        id: string;
+        operation: BimChange;
+    }[];
+    nextPage: number | null;
+}>;
+declare function visualizeBimChanges(viewer: Cesium.Viewer, manager: LayerManager, params: VisualizeBimChangesParams, signal?: AbortSignal): Promise<{
+    reportAssetId: number;
+    previousLayerId: string;
+    latestLayerId: string;
+    counts: {
+        Inserted: number;
+        Updated: number;
+        Deleted: number;
+    };
+    scope: string;
+    restore: string;
+}>;
+
 declare function updateVectorCollection(viewer: Cesium.Viewer, manager: LayerManager, params: UpdateVectorCollectionParams): {
     layerId: string;
     collection: "points" | "polylines" | "polygons";
@@ -1091,4 +1236,4 @@ declare function setClippingPolygons(viewer: Cesium.Viewer, manager: LayerManage
     inverse: boolean;
 };
 
-export { type AddBillboardParams, type AddBoxParams, type AddCorridorParams, type AddCylinderParams, type AddEllipseParams, type AddGaussianSplatParams, type AddGeoJsonLayerParams, type AddGeoJsonPrimitiveParams, type AddHeatmapParams, type AddLabelParams, type AddMarkerParams, type AddModelParams, type AddPolygonParams, type AddPolylineParams, type AddRectangleParams, type AddWallParams, type AggregateBimElementsParams, type AnimationInfo, type AnimationWaypoint, type BatchAddEntitiesParams, type BatchEntityDef, type BimAggregationResult, type BimElement, type BimElementIdsParams, type BimElementPage, type BimLayerParams, type BridgeCommand, type BridgeEvent, type BridgeEventHandler, type BridgeEventType, type BridgeExecutionContext, type BridgeExecutor, type BridgeResult, type CategoryStyle, CesiumBridge, type CesiumBridgeOptions, type ChoroplethStyle, type ClearAllResult, type ColorInput, type ControlAnimationParams, type ControlClockParams, type CreateAnimationParams, type EntityPropertiesResult, type ExportSceneResult, type FilterBimElementsParams, type FlyToParams, type FocusBimElementsParams, type GeographicPosition, type GetBimElementParams, type GetBimTreeParams, type GetEntityPropertiesParams, type HighlightParams, type ImageryLayerStyle, type LayerInfo, LayerManager, type LayerStyle, type Load3dTilesParams, type LoadCzmlParams, type LoadImageryServiceParams, type LoadKmlParams, type LoadTerrainParams, type LoadVectorTilesParams, type LoadViewpointParams, type LookAtTransformParams, type MaterialInput, type MaterialSpec, type MeasureParams, type MeasureResult, type MeasureSnappedDistanceParams, type OrientationInput, type PlayTrajectoryParams, type PositionDegrees, type PrimitiveLayerStyle, type QueryBimElementsParams, type QueryEntitiesParams, type QueryEntityResult, type RemoveAnimationParams, type RemoveEntityParams, type SaveViewpointParams, type ScreenshotResult, type SelectBimElementsParams, type SetBasemapParams, type SetCameraOptionsParams, type SetClippingPolygonsParams, type SetEdgeDisplayModeParams, type SetEdgeDisplayModeResult, type SetGlobeLightingParams, type SetPostProcessParams, type SetSceneOptionsParams, type SetTilesetOptionsParams, type SetViewParams, type SnapBimElementParams, type SnapToGeometryParams, type StartOrbitParams, type TileFeatureResult, type TrackEntityParams, type UpdateAnimationPathParams, type UpdateEntityParams, type UpdateLayerStyleParams, type UpdateVectorCollectionParams, type ViewState, type ZoomToExtentParams, aggregateBimElements, clearBimSelection, filterBimElements, focusBimElements, getBimElement, getBimElementParents, getBimTree, measureSnappedDistance, queryBimElements, selectBimElements, setClippingPolygons, setTilesetOptions, snapBimElement, snapToGeometry, updateVectorCollection };
+export { type AddBillboardParams, type AddBoxParams, type AddCorridorParams, type AddCylinderParams, type AddEllipseParams, type AddGaussianSplatParams, type AddGeoJsonLayerParams, type AddGeoJsonPrimitiveParams, type AddHeatmapParams, type AddLabelParams, type AddMarkerParams, type AddModelParams, type AddPolygonParams, type AddPolylineParams, type AddRectangleParams, type AddWallParams, type AggregateBimElementsParams, type AnimationInfo, type AnimationWaypoint, type BatchAddEntitiesParams, type BatchEntityDef, type BimAggregationResult, type BimChange, type BimElement, type BimElementIdsParams, type BimElementPage, type BimLayerParams, type BimPageParams, type BimPropertyType, type BridgeCommand, type BridgeEvent, type BridgeEventHandler, type BridgeEventType, type BridgeExecutionContext, type BridgeExecutor, type BridgeResult, type CategoryStyle, CesiumBridge, type CesiumBridgeOptions, type ChoroplethStyle, type ClearAllResult, type ColorInput, type ControlAnimationParams, type ControlClockParams, type CreateAnimationParams, type EntityPropertiesResult, type ExportSceneResult, type FilterBimElementsParams, type FlyToParams, type FocusBimElementsParams, type GeographicPosition, type GetBimElementParams, type GetBimTreeParams, type GetEntityPropertiesParams, type HighlightParams, type ImageryLayerStyle, type LayerInfo, LayerManager, type LayerStyle, type ListBimChangesParams, type ListBimPropertyValuesParams, type ListBimRevisionsParams, type Load3dTilesParams, type LoadCzmlParams, type LoadImageryServiceParams, type LoadKmlParams, type LoadTerrainParams, type LoadVectorTilesParams, type LoadViewpointParams, type LookAtTransformParams, type MaterialInput, type MaterialSpec, type MeasureParams, type MeasureResult, type MeasureSnappedDistanceParams, type OrientationInput, type PlayTrajectoryParams, type PositionDegrees, type PrimitiveLayerStyle, type QueryBimElementsParams, type QueryEntitiesParams, type QueryEntityResult, type RemoveAnimationParams, type RemoveEntityParams, type SaveViewpointParams, type ScreenshotResult, type SelectBimElementsParams, type SetBasemapParams, type SetCameraOptionsParams, type SetClippingPolygonsParams, type SetEdgeDisplayModeParams, type SetEdgeDisplayModeResult, type SetFeatureLayerVisibilityParams, type SetGaussianSplatShaderParams, type SetGlobeLightingParams, type SetPostProcessParams, type SetSceneOptionsParams, type SetTilesetOptionsParams, type SetViewParams, type SnapBimElementParams, type SnapToGeometryParams, type StartOrbitParams, type TileFeatureResult, type TrackEntityParams, type UpdateAnimationPathParams, type UpdateEntityParams, type UpdateLayerStyleParams, type UpdateVectorCollectionParams, type ViewState, type VisualizeBimChangesParams, type ZoomToExtentParams, aggregateBimElements, clearBimSelection, filterBimElements, focusBimElements, getBimElement, getBimElementParents, getBimPropertyIndexStatus, getBimTree, listBimChanges, listBimProperties, listBimPropertyValues, listBimRevisions, measureSnappedDistance, queryBimElements, selectBimElements, setClippingPolygons, setTilesetOptions, snapBimElement, snapToGeometry, updateVectorCollection, visualizeBimChanges };

@@ -6,15 +6,40 @@ export interface CodeSnippet {
 
 export const CODE_SNIPPETS: CodeSnippet[] = [
   {
-    title: 'BIM 构件查询、模型树与工程量（CesiumJS 1.147）',
+    title: 'BIM 版本变更报告（CesiumJS 1.148.1）',
+    keywords: ['变更报告', '版本差异', 'ionchangedetectionservice', 'revision'],
+    code: `const service = await Cesium.IonChangeDetectionService.fromAssetId(REPORT_ID)
+let page = await service.listChanges()
+while (true) {
+  for (const { id, operation } of page.items) console.log(id, operation)
+  if (!page.next) break
+  page = await service.listChanges({ next: page.next })
+}`,
+  },
+  {
+    title: '按名称设置 MVT 源图层显隐',
+    keywords: ['featurelayers', 'mvt', '子图层', '矢量瓦片'],
+    code: `const provider = await Cesium.MVTDataProvider.fromUrl(TILE_TEMPLATE, { maxZoom: 14 })
+provider.featureLayers.layerAdded.addEventListener(layer => {
+  if (layer.name === 'water') layer.show = false
+})
+viewer.scene.primitives.add(provider)`,
+  },
+  {
+    title: 'BIM 构件查询、模型树与工程量（CesiumJS 1.148.1）',
     keywords: ['bim', '工程量', '构件', '模型树', 'ionassetelementservice'],
     code: `const service = Cesium.IonAssetElementService.fromAssetId(YOUR_ASSET_ID)
 const roots = await service.getElementTreeChildren()
 const filter = { 'IFC Class Name': 'ifcwall' }
-const page = await service.listElements({ filter, top: 50 })
-// Discover exact numeric keys and units with getElement(page.items[0].id).
-const totals = await service.aggregate({ filter, propertyKeys: ['Quantity.Net Volume'] })
-console.log(roots.nodes, page.items, totals)`,
+const keys = await service.listProperties({ top: 1000 })
+const numeric = keys.items.find(item => item.type === 'number')
+if (numeric) {
+  const propertyKeys = [numeric.propertyKey]
+  const values = await service.listPropertyValues(numeric)
+  const page = await service.listElements({ filter, top: 50, includeProperties: propertyKeys })
+  const totals = await service.aggregate({ filter, propertyKeys })
+  console.log(roots.nodes, values.items, page.items, totals)
+}`,
   },
   {
     title: '真实几何吸附（未命中不伪造结果）',

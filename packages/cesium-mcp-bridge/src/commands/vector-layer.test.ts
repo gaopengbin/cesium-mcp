@@ -9,9 +9,75 @@ describe('vector layer lifecycle', () => {
   it('rejects invalid XYZ URLs before making requests', async () => {
     await expect(create().loadVectorTiles({ source: 'mvt', url: 'https://example.com/tiles.pbf' })).rejects.toThrow('must include')
   })
-  it('rejects high zoom global and oversized regional hierarchies', async () => {
-    await expect(create().loadVectorTiles({ source: 'mvt', url: 'https://example.com/{z}/{x}/{y}', maxZoom: 14 })).rejects.toThrow('bounded extent')
-    await expect(create().loadVectorTiles({ source: 'mvt', url: 'https://example.com/{z}/{x}/{y}', maxZoom: 18, extent: [-170, -80, 170, 80] })).rejects.toThrow('too large')
+  it('streams high zoom levels lazily and validates bounds', async () => {
+    const provider = { tileset: {}, destroy: vi.fn() }
+    const load = vi.spyOn(Cesium.MVTDataProvider, 'fromUrl').mockResolvedValue(provider as unknown as Cesium.MVTDataProvider)
+    const manager = new LayerManager({ scene: { primitives: { add: vi.fn() } } } as unknown as Viewer)
+    const url = 'https://example.com/{z}/{x}/{y}'
+    await manager.loadVectorTiles({ source: 'mvt', url, maxZoom: 22, flyTo: false })
+    expect(load).toHaveBeenCalledWith(url, expect.objectContaining({ maxZoom: 22 }))
+    await expect(manager.loadVectorTiles({ source: 'mvt', url, minZoom: 12, maxZoom: 9 })).rejects.toThrow()
+    await expect(manager.loadVectorTiles({ source: 'mvt', url, minZoom: 12, maxZoom: 22 })).rejects.toThrow(/extent/)
+    await expect(manager.loadVectorTiles({ source: 'mvt', url, minZoom: 20, maxZoom: 22, extent: [0, 0, 10, 10] })).rejects.toThrow(/coverage/)
+    await manager.loadVectorTiles({ source: 'mvt', url, id: 'bounded', minZoom: 12, maxZoom: 22, extent: [0, 0, 1, 1], flyTo: false })
+    await expect(manager.loadVectorTiles({ source: 'mvt', url, extent: [0, -90, 1, 2] })).rejects.toThrow()
+  })
+  it('draws attribute-filtered circles, synchronizes visibility and restores the source collection', () => {
+    const primitives = { add: vi.fn(), remove: vi.fn() }
+    const manager = new LayerManager({ scene: { primitives, requestRender: vi.fn() } } as unknown as Viewer)
+    const points = { show: true }
+    manager.layers.push({ id: 'cities', name: 'Cities', type: 'geojson-primitive', visible: true, color: 'white' })
+    manager.setCesiumRefs('cities', { primitive: { points, properties: [{ pop: 500 }, { pop: 50 }] } })
+    const circleStyle = { property: 'pop', minimum: 100, radius: 4, color: 'red' }
+    expect(manager.updateLayerStyle({ layerId: 'cities', circleStyle })).toBe(true)
+    const circle = primitives.add.mock.calls[0]![0]
+    expect(circle).toBeInstanceOf(Cesium.CircleVectorPrimitive)
+    expect(circle.filter({ featureId: 0 })).toBe(true)
+    expect(circle.filter({ featureId: 1 })).toBe(false)
+    expect(points.show).toBe(false)
+    manager.setLayerVisibility('cities', false)
+    expect(circle.show).toBe(false)
+    expect(() => manager.updateLayerStyle({ layerId: 'cities', circleStyle: { minimum: 3 } })).toThrow(/property/)
+    expect(points.show).toBe(false)
+    manager.updateLayerStyle({ layerId: 'cities', circleStyle: { reset: true } })
+    expect(points.show).toBe(true)
+    expect(primitives.remove).toHaveBeenCalledWith(circle)
+    manager.updateLayerStyle({ layerId: 'cities', circleStyle })
+    manager.dispose()
+    expect(primitives.remove).toHaveBeenCalledTimes(2)
+    expect(points.show).toBe(true)
+  })
+  it('keeps native sublayers separate from parent visibility and rejects ambiguous names', () => {
+    const manager = new LayerManager({ scene: { requestRender: vi.fn() } } as unknown as Viewer)
+    const list = [{ name: 'roads', show: true }, { name: 'roads', show: true }, { show: false }]
+    manager.setCesiumRefs('base', { provider: { featureLayers: { length: 3, get: (i: number) => list[i] } } })
+    expect(manager.listFeatureLayers('base').items).toHaveLength(3)
+    expect(() => manager.setFeatureLayerVisibility({ layerId: 'base', name: 'roads', visible: false })).toThrow(/index/i)
+    manager.setFeatureLayerVisibility({ layerId: 'base', index: 0, visible: false })
+    expect(list.map(item => item.show)).toEqual([false, true, false])
+  })
+  it('clears owned splat shaders without destroying an application shader', () => {
+    const manager = new LayerManager({ scene: { requestRender: vi.fn() } } as unknown as Viewer)
+    const original = { destroy: vi.fn() }
+    const tileset = { customShader: original } as unknown as Cesium3DTileset
+    manager.setCesiumRefs('splats', { tileset, splat: true })
+    manager.setGaussianSplatShader({ layerId: 'splats', mode: 'tint', color: 'red' })
+    const shader = tileset.customShader!
+    expect(shader).not.toBe(original)
+    manager.setGaussianSplatShader({ layerId: 'splats', mode: 'original' })
+    expect(tileset.customShader).toBe(original)
+    expect(shader.isDestroyed()).toBe(true)
+    expect(original.destroy).not.toHaveBeenCalled()
+  })
+  it('loads native voxel tiles explicitly and exposes field metadata', async () => {
+    const add = vi.fn()
+    const manager = new LayerManager({ scene: { primitives: { add, remove: vi.fn() } } } as unknown as Viewer)
+    const load = vi.spyOn(Cesium.Cesium3DTilesVoxelProvider, 'fromUrl')
+    await expect(manager.load3dTiles({ voxel: true, ionAssetId: 42 })).rejects.toThrow(/URL/)
+    expect(load).not.toHaveBeenCalled()
+    manager.layers.push({ id: 'voxel', name: 'Box', type: 'voxel', visible: true, color: 'blue' })
+    manager.setCesiumRefs('voxel', { voxel: { provider: { names: ['a'], types: ['VEC4'], dimensions: { x: 2, y: 4, z: 3 } } } as unknown as Cesium.VoxelPrimitive })
+    expect(manager.getLayerSchema({ layerId: 'voxel' }).fields).toEqual([{ name: 'a', type: 'VEC4' }])
   })
   it('rejects unsupported query templates', async () => {
     await expect(create().loadVectorTiles({ source: 'mvt', url: 'https://example.com/tile?z={z}&x={x}&y={y}' })).rejects.toThrow('path order')

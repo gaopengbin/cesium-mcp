@@ -1,5 +1,9 @@
 # cesium-mcp-telemetry
 
+## 0.1.3
+
+Use the updated contracts catalog for tool-name validation.
+
 ## 0.1.2
 
 ### Patch Changes

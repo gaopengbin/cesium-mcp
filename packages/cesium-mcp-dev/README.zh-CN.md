@@ -82,7 +82,7 @@ npx -y cesium-mcp-dev
 输出: 构造函数签名、属性、方法和使用示例
 ```
 
-**覆盖的类**: Viewer, Entity, Camera, Cartesian3, Color, GeoJsonDataSource, ImageryLayer, Cesium3DTileset, Material, ScreenSpaceEventHandler, flyTo, setView（12 个类）
+**覆盖的类**: Viewer, Entity, Camera, Cartesian3, Color, GeoJsonDataSource, ImageryLayer, Cesium3DTileset, Material, ScreenSpaceEventHandler, flyTo, setView, IonAssetElementService, IonChangeDetectionService, MVTDataProvider, GeoJsonFeatureLayerProvider, CircleVectorPrimitive, CustomShader
 
 ### `cesium_code_gen`
 

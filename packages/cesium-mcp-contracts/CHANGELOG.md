@@ -1,5 +1,9 @@
 # cesium-mcp-contracts
 
+## 0.10.0
+
+Define nine additional tools and extend vector, tile and BIM schemas in English and Chinese.
+
 ## 0.9.0
 
 ### Minor Changes

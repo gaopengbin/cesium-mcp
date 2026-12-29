@@ -35,7 +35,7 @@ registration?.unregister()
 
 The returned object includes `registration.bridge` for direct commands. `unregister()` removes the page tools immediately, lets in-flight calls finish, and then disposes the package-owned Bridge. Use `registration.dispose()` to unregister and cancel pending Bridge work immediately, before destroying the application-owned Viewer.
 
-`registerCesiumViewerWebMcp()` defaults to the 15-contract `core` selection. Pass `toolsets: 'all'` for all 61 browser-safe tools, one toolset name, or an array such as `['view', 'entity', 'layer']`. To register a custom contract subset, pass `tools`.
+`registerCesiumViewerWebMcp()` defaults to the 15-contract `core` selection. Pass `toolsets: 'all'` for all 87 browser-safe tools, one toolset name, or an array such as `['view', 'entity', 'layer']`. To register a custom contract subset, pass `tools`.
 
 ```typescript
 import { registerCesiumViewerWebMcp } from 'cesium-mcp-webmcp/viewer'
@@ -45,7 +45,7 @@ await registerCesiumViewerWebMcp(viewer, {
 })
 ```
 
-An explicit `tools` array takes precedence over `toolsets`, and `excludeTools` removes individual contracts afterward. The Bridge directly executes 60 of the 61 browser-safe contracts. `geocode` needs an application-provided executor handler, as shown by the browser-agent example. `setIonToken` is never part of the browser-safe collection because credentials should remain application-owned.
+An explicit `tools` array takes precedence over `toolsets`, and `excludeTools` removes individual contracts afterward. The Bridge directly executes 86 of the 87 browser-safe contracts. `geocode` needs an application-provided executor handler, as shown by the browser-agent example. `setIonToken` is never part of the browser-safe collection because credentials should remain application-owned.
 
 The lower-level adapter remains available from the package root for applications that already own an executor. Any object implementing `execute({ action, params })` can be passed to `registerCesiumWebMcp()`. A backend `cesium-mcp-runtime` process is not required.
 

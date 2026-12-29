@@ -77,7 +77,7 @@ export const cesiumBrowserToolsetDefinitions: Readonly<
   },
   tiles: {
     description: '3D Tiles, vector tiles/MVT, Gaussian Splats, terrain, imagery, CZML, KML, and edge display',
-    names: ['load3dTiles', 'loadVectorTiles', 'load3dGaussianSplat', 'loadTerrain', 'loadImageryService', 'loadCzml', 'loadKml', 'setEdgeDisplayMode'],
+    names: ['listFeatureLayers', 'setFeatureLayerVisibility', 'setGaussianSplatShader', 'load3dTiles', 'loadVectorTiles', 'load3dGaussianSplat', 'loadTerrain', 'loadImageryService', 'loadCzml', 'loadKml', 'setEdgeDisplayMode'],
   },
   interaction: {
     description: 'Screenshot, feature highlighting, and measurement',
@@ -96,11 +96,11 @@ export const cesiumBrowserToolsetDefinitions: Readonly<
     names: ['geocode'],
   },
   bim: {
-    description: 'Official ion BIM/CAD elements, full-model quantity statistics, geographic focus, highlighting and visual filtering',
-    names: ['getBimTree', 'getBimElementParents', 'queryBimElements', 'getBimElement', 'aggregateBimElements', 'focusBimElements', 'selectBimElements', 'filterBimElements', 'clearBimSelection', 'snapBimElement'],
+    description: 'Official ion BIM/CAD properties, quantities, revisions, change reports, geographic focus, highlighting and filtering',
+    names: ['getBimPropertyIndexStatus', 'listBimProperties', 'listBimPropertyValues', 'listBimRevisions', 'listBimChanges', 'visualizeBimChanges', 'getBimTree', 'getBimElementParents', 'queryBimElements', 'getBimElement', 'aggregateBimElements', 'focusBimElements', 'selectBimElements', 'filterBimElements', 'clearBimSelection', 'snapBimElement'],
   },
   geometry: {
-    description: 'CesiumJS 1.147 batch vector edits, tile cache and rendering options, precise snapping, measurement and polygon clipping',
+    description: 'CesiumJS 1.148.1 batch vector edits, tile cache and rendering options, precise snapping, measurement and polygon clipping',
     names: ['updateVectorCollection', 'setTilesetOptions', 'snapToGeometry', 'measureSnappedDistance', 'setClippingPolygons'],
   },
 }

@@ -167,6 +167,7 @@ const mockLoadCzml = mockCesium.mockLoadCzml
 const mockLoadKml = mockCesium.mockLoadKml
 
 vi.mock('cesium', () => ({
+  BlendOption: { OPAQUE: 0, TRANSLUCENT: 1 },
   CzmlDataSource: { load: (...args: any[]) => mockCesium.mockLoadCzml(...args) },
   KmlDataSource: { load: (...args: any[]) => mockCesium.mockLoadKml(...args) },
   GeoJsonDataSource: { load: (...args: any[]) => mockCesium.mockLoadGeoJson(...args) },

@@ -1,5 +1,9 @@
 # cesium-mcp-bridge
 
+## 1.148.1
+
+Add ion BIM property discovery, projections, revision comparisons, native feature layers, numeric circle filters, splat shaders and 3D Tiles 2.0 voxel loading. Target CesiumJS ~1.148.1.
+
 ## 1.147.1
 
 Restore the documented Cesium-aligned version policy: major.minor follows CesiumJS 1.147 and patch identifies MCP iterations. This release retains all BIM/geometry features and fixes from 2.0.0, including the real-asset snap-route correction. Requires CesiumJS ~1.147.0 and Node >=22.17.0. The immutable 2.0.0 release remains available for pinned users.

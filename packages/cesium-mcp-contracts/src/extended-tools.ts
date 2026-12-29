@@ -134,6 +134,12 @@ const entityAppearance = {
 }
 
 const bimLayer = { layerId: idSchema }
+const readIon = { readOnlyHint: true, openWorldHint: true, untrustedContentHint: true }
+const bimPage = {
+  ...bimLayer, top: { type: 'integer', minimum: 1, maximum: 1000, default: 100 },
+  continuationToken: { type: 'string', minLength: 1, maxLength: 8192 },
+}
+const positiveId = { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER }
 const bimId = { type: 'string', pattern: '^(0|[1-9]\\d{0,19})$', maxLength: 20, description: 'Exact decimal element ID, always a string (never a floating point number)' }
 const bimIds = { type: 'array', items: bimId, minItems: 1, maxItems: 10000 }
 const bimFilter: JsonSchema = { oneOf: [{ type: 'object', additionalProperties: true }, { type: 'string', minLength: 1, maxLength: 8192 }], description: 'Official ion Asset Elements JSON filter; property names including dotted namespaces are verbatim. Example {"IFC Class Name":"ifcwall"}.' }
@@ -216,7 +222,8 @@ export const cesiumExtendedToolContracts: readonly CesiumToolContract[] = [
   }, ['entityId'], { readOnlyHint: true }),
 
   // Layer
-  tool('addGeoJsonPrimitive', 'Render GeoJSON as Cesium primitives for large browser datasets.', {
+  tool('addGeoJsonPrimitive', 'Render GeoJSON primitives. Set featureLayerName to use a native GeoJSON feature layer.', {
+    featureLayerName: idSchema,
     flyTo: booleanSchema,
     blendOption,
     pickMetadata: { type: 'object', additionalProperties: true, description: 'Optional pick metadata set before first render using BufferPrimitive.pickObject; merged over feature properties. Cannot be replaced after rendering.' },
@@ -245,6 +252,14 @@ export const cesiumExtendedToolContracts: readonly CesiumToolContract[] = [
     layerStyle: { type: 'object', additionalProperties: true },
     imageryStyle: { type: 'object', additionalProperties: true },
     primitiveStyle: { type: 'object', additionalProperties: true },
+    circleStyle: {
+      type: 'object', additionalProperties: false,
+      properties: {
+        reset: booleanSchema, radius: { type: 'number', minimum: 0.01, maximum: 256 },
+        color: colorSchema, outlineColor: colorSchema, outlineWidth: { type: 'number', minimum: 0, maximum: 64 },
+        property: stringSchema, minimum: numberSchema, maximum: numberSchema, threshold: numberSchema, aboveColor: colorSchema,
+      },
+    },
     tileStyle: tileStyleSchema,
   }, ['layerId']),
 
@@ -447,7 +462,16 @@ export const cesiumExtendedToolContracts: readonly CesiumToolContract[] = [
 
   // Tiles and external data
   tool('getSelectedTileFeature', 'Read the last clicked managed vector/3D Tiles feature attributes and layerId. Use updateLayerStyle with that layerId to style it. Returns feature=null when nothing is selected; metadata is a snapshot, not a whole-dataset query.', {}, [], { readOnlyHint: true }),
-  tool('loadVectorTiles', 'Load vector 3D Tiles or MVT. MVT streams {z}/{x}/{y} tiles; always set regional extent for high zooms.', {
+  tool('listFeatureLayers', 'List discovered MVT source layers, 3D Tiles groups or named GeoJSON feature layers. Recheck after MVT tiles stream.', bimLayer, ['layerId'], { readOnlyHint: true }),
+  tool('setFeatureLayerVisibility', 'Show or hide a feature sublayer by unique name or zero-based index. Parent visibility stays independent.', {
+    ...bimLayer, index: { type: 'integer', minimum: 0 }, name: stringSchema, visible: booleanSchema,
+  }, ['layerId', 'visible']),
+  tool('setGaussianSplatShader', 'Style a loaded splat with a preset custom shader. Classification requires feature ID 0. Use original to reset.', {
+    ...bimLayer, mode: { type: 'string', enum: ['original', 'height', 'tint', 'classification'] },
+    color: colorSchema, strength: { type: 'number', minimum: 0, maximum: 1 }, interval: { type: 'number', minimum: 0.01, maximum: 100000 },
+  }, ['layerId', 'mode']),
+  tool('loadVectorTiles', 'Load vector 3D Tiles 1.x/2.0 or lazy MVT {z}/{x}/{y} sources. Use listFeatureLayers after loading.', {
+    vectorGeoJson: booleanSchema,
     source: { type: 'string', enum: ['tileset', 'mvt'] },
     id: idSchema, name: stringSchema, url: urlSchema,
     ionAssetId: { type: 'integer', minimum: 1 },
@@ -460,7 +484,9 @@ export const cesiumExtendedToolContracts: readonly CesiumToolContract[] = [
     maximumScreenSpaceError: { type: 'number', minimum: 0 },
     tileStyle: tileStyleSchema,
   }, ['source'], { untrustedContentHint: true }),
-  tool('load3dTiles', 'Load a 3D Tiles tileset from a URL or Cesium ion asset.', {
+  tool('load3dTiles', 'Load 3D Tiles 1.x or 2.0 (.tileset.gltf) from URL or ion. Enable vectorGeoJson for filled MAXAR_content_geojson polygons. Set voxel for a voxel tileset URL.', {
+    voxel: booleanSchema,
+    vectorGeoJson: booleanSchema,
     id: idSchema,
     name: { ...stringSchema, maxLength: 200 },
     url: urlSchema,
@@ -471,13 +497,14 @@ export const cesiumExtendedToolContracts: readonly CesiumToolContract[] = [
     clampTarget: { type: 'string', enum: ['none', 'terrain', '3d-tiles', 'ground'] },
     tileStyle: tileStyleSchema,
   }, [], { untrustedContentHint: true }),
-  tool('load3dGaussianSplat', 'Load a 3D Gaussian Splat tileset from a URL.', {
+  tool('load3dGaussianSplat', 'Load Gaussian splats using exactly one URL or ionAssetId. Supply position for a local ENU model.', {
+    ionAssetId: positiveId, position: positionTupleSchema, flyTo: booleanSchema,
     id: idSchema,
     name: { ...stringSchema, maxLength: 200 },
     url: urlSchema,
     maximumScreenSpaceError: { type: 'number', minimum: 0, default: 16 },
     show: { ...booleanSchema, default: true },
-  }, ['url'], { untrustedContentHint: true }),
+  }, [], { untrustedContentHint: true }),
   tool('loadTerrain', 'Switch the Cesium terrain provider.', {
     provider: { type: 'string', enum: ['cesiumion', 'arcgis', 'flat'] },
     url: urlSchema,
@@ -543,11 +570,26 @@ export const cesiumExtendedToolContracts: readonly CesiumToolContract[] = [
   }, []),
 
   // BIM / ion Asset Elements: managed layers retain their ion provenance.
-  tool('queryBimElements', 'Query a page of official ion BIM/CAD database elements for a layer loaded with ionAssetId. Follow continuationToken for more results. List properties may be omitted; getBimElement retrieves details. This reads model metadata, not rendered tile buffers.', {
-    ...bimLayer, filter: bimFilter,
-    top: { type: 'integer', minimum: 1, maximum: 1000, default: 100 },
-    continuationToken: { type: 'string', minLength: 1, maxLength: 8192 },
-  }, ['layerId'], { readOnlyHint: true, openWorldHint: true, untrustedContentHint: true }),
+  tool('getBimPropertyIndexStatus', 'Check whether ion has indexed the BIM properties.', bimLayer, ['layerId'], readIon),
+  tool('listBimProperties', 'Discover indexed BIM property keys and types with cursor pagination.', bimPage, ['layerId'], readIon),
+  tool('listBimPropertyValues', 'List distinct typed BIM property values using the exact key and type from listBimProperties.', {
+    ...bimPage, propertyKey: stringSchema, type: { type: 'string', enum: ['number', 'boolean', 'string'] },
+  }, ['layerId', 'propertyKey', 'type'], readIon),
+  tool('listBimRevisions', 'List related ion BIM tileset revisions, newest first.', {
+    ...bimLayer, page: positiveId, limit: { type: 'integer', minimum: 1, maximum: 1000 },
+  }, ['layerId'], readIon),
+  tool('listBimChanges', 'Read one page of an existing ion change report. Repeat filter with nextPage as page.', {
+    reportAssetId: positiveId, page: positiveId, filter: { type: 'string', enum: ['Inserted', 'Updated', 'Deleted'] },
+  }, ['reportAssetId'], readIon),
+  tool('visualizeBimChanges', 'Highlight the complete ion report. Supply the matching pair of loaded revisions. Deleted on previous, inserted and updated on latest. Restore each with clearBimSelection.', {
+    reportAssetId: positiveId, previousLayerId: idSchema, latestLayerId: idSchema, isolate: booleanSchema,
+    insertedColor: colorSchema, updatedColor: colorSchema, deletedColor: colorSchema,
+    maxElements: { type: 'integer', minimum: 1, maximum: 10000, default: 5000 },
+  }, ['reportAssetId', 'previousLayerId', 'latestLayerId'], { openWorldHint: true }),
+  tool('queryBimElements', 'Query a page of ion BIM/CAD elements. Repeat filter and includeProperties when following continuationToken. Discover keys via listBimProperties.', {
+    ...bimPage, filter: bimFilter,
+    includeProperties: { type: 'array', items: stringSchema, maxItems: 20, uniqueItems: true },
+  }, ['layerId'], readIon),
   tool('getBimElement', 'Read full BIM element properties, native units and geolocation from ion. Use the element property returned by getSelectedTileFeature as elementId.', {
     ...bimLayer, elementId: bimId,
   }, ['layerId', 'elementId'], { readOnlyHint: true, openWorldHint: true, untrustedContentHint: true }),

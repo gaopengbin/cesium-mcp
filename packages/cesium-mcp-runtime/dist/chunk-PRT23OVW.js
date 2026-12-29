@@ -946,8 +946,8 @@ function _getViewerHtml(token, requiresAuth) {
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Cesium MCP Viewer</title>
-<script src="https://cesium.com/downloads/cesiumjs/releases/1.147/Build/Cesium/Cesium.js"></script>
-<link href="https://cesium.com/downloads/cesiumjs/releases/1.147/Build/Cesium/Widgets/widgets.css" rel="stylesheet">
+<script src="https://cesium.com/downloads/cesiumjs/releases/1.148.1/Build/Cesium/Cesium.js"></script>
+<link href="https://cesium.com/downloads/cesiumjs/releases/1.148.1/Build/Cesium/Widgets/widgets.css" rel="stylesheet">
 <script src="/bridge.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/cesium-mcp-bridge@latest/dist/cesium-mcp-bridge.browser.global.js';document.head.appendChild(s)"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
@@ -1081,7 +1081,7 @@ function _setupWss(wss) {
     });
   });
 }
-var RUNTIME_VERSION = true ? "1.147.1" : "0.0.0-dev";
+var RUNTIME_VERSION = true ? "1.148.1" : "0.0.0-dev";
 function createRuntimeMcpServer(publicMode = false) {
   return new McpServer({
     name: "cesium-mcp-runtime",
@@ -1244,6 +1244,15 @@ function bimHandler(name) {
     return { content: [{ type: "text", text: JSON.stringify(result) }] };
   };
 }
+_registerTool("getBimPropertyIndexStatus", "Check whether ion has indexed the BIM properties", {}, {}, bimHandler("getBimPropertyIndexStatus"));
+_registerTool("listBimProperties", "Discover indexed BIM property keys and types with cursor pagination", {}, {}, bimHandler("listBimProperties"));
+_registerTool("listBimPropertyValues", "List distinct typed BIM property values using the exact key and type from listBimProperties", {}, {}, bimHandler("listBimPropertyValues"));
+_registerTool("listBimRevisions", "List related ion BIM tileset revisions, newest first", {}, {}, bimHandler("listBimRevisions"));
+_registerTool("listBimChanges", "Read one page of an existing ion change report. Repeat filter with nextPage as page", {}, {}, bimHandler("listBimChanges"));
+_registerTool("visualizeBimChanges", "Highlight the complete ion report. Supply the matching pair of loaded revisions. Deleted on previous, inserted and updated on latest. Restore each with clearBimSelection", {}, {}, bimHandler("visualizeBimChanges"));
+_registerTool("listFeatureLayers", "List discovered MVT source layers, 3D Tiles groups or named GeoJSON feature layers. Recheck after MVT tiles stream", {}, {}, bimHandler("listFeatureLayers"));
+_registerTool("setFeatureLayerVisibility", "Show or hide a feature sublayer by unique name or zero-based index. Parent visibility stays independent", {}, {}, bimHandler("setFeatureLayerVisibility"));
+_registerTool("setGaussianSplatShader", "Style a loaded splat with a preset custom shader. Classification requires feature ID 0. Use original to reset", {}, {}, bimHandler("setGaussianSplatShader"));
 _registerTool("queryBimElements", "Query BIM elements", {}, {}, bimHandler("queryBimElements"));
 _registerTool("getBimElement", "Get BIM element", {}, {}, bimHandler("getBimElement"));
 _registerTool("aggregateBimElements", "Aggregate BIM elements", {}, {}, bimHandler("aggregateBimElements"));
@@ -1791,6 +1800,18 @@ _registerTool(
     labelStyle: z2.record(z2.string(), z2.unknown()).optional().describe("\u6807\u6CE8\u6837\u5F0F\uFF08font, fillColor, outlineColor, outlineWidth, scale \u7B49\uFF09"),
     layerStyle: layerStyleSchema.optional().describe("Entity layer style. Thematic fields are GeoJSON-only and mutually exclusive."),
     imageryStyle: imageryStyleSchema.optional().describe("Imagery layer visual style. Visibility is controlled by setLayerVisibility."),
+    circleStyle: z2.object({
+      reset: z2.boolean().optional(),
+      radius: z2.number().min(0.01).max(256).optional(),
+      color: z2.string().optional(),
+      outlineColor: z2.string().optional(),
+      outlineWidth: z2.number().min(0).max(64).optional(),
+      property: z2.string().optional(),
+      minimum: z2.number().optional(),
+      maximum: z2.number().optional(),
+      threshold: z2.number().optional(),
+      aboveColor: z2.string().optional()
+    }).optional().describe("GeoJSON circles with numeric property filtering and threshold coloring"),
     primitiveStyle: primitiveStyleSchema.optional().describe("GeoJSON Primitive material style. Visibility is controlled by setLayerVisibility."),
     tileStyle: z2.object({
       color: z2.string().optional().describe(`3D Tiles \u989C\u8272\u8868\u8FBE\u5F0F\uFF0C\u5982 "color('red')" \u6216\u6761\u4EF6\u8868\u8FBE\u5F0F`),
@@ -1853,7 +1874,10 @@ _registerTool(
   {
     id: z2.string().optional().describe("\u56FE\u5C42ID"),
     name: z2.string().optional().describe("\u56FE\u5C42\u540D\u79F0"),
-    url: z2.string().describe("\u9AD8\u65AF\u6CFC\u6E85 tileset.json \u7684 URL"),
+    url: z2.string().optional().describe("\u9AD8\u65AF\u6CFC\u6E85 tileset.json \u7684 URL"),
+    ionAssetId: z2.number().int().positive().optional(),
+    position: z2.array(z2.number()).min(2).max(3).optional(),
+    flyTo: z2.boolean().optional(),
     maximumScreenSpaceError: z2.number().optional().default(16).describe("\u6700\u5927\u5C4F\u5E55\u7A7A\u95F4\u8BEF\u5DEE\uFF08\u503C\u8D8A\u5C0F\u8D8A\u7CBE\u7EC6\uFF09"),
     show: z2.boolean().optional().default(true).describe("\u662F\u5426\u663E\u793A")
   },

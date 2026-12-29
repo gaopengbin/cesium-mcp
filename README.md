@@ -126,7 +126,7 @@ flowchart LR
   style core fill:#1e293b,stroke:#12B76A,color:#e2e8f0
 ```
 
-The bridge remains the execution core, while contracts and protocol adapters stay separate. Pick whichever driver matches your scenario — they all reach the same Cesium command layer. On WebMCP-capable browsers, `cesium-mcp-webmcp` can expose 61 browser-safe commands in 12 selectable toolsets through `document.modelContext` without adding an MCP transport or backend server.
+The bridge remains the execution core, while contracts and protocol adapters stay separate. Pick whichever driver matches your scenario — they all reach the same Cesium command layer. On WebMCP-capable browsers, `cesium-mcp-webmcp` can expose 87 browser-safe commands in 14 selectable toolsets through `document.modelContext` without adding an MCP transport or backend server.
 
 ### Relationship to the CesiumGS AI ecosystem
 
@@ -153,7 +153,7 @@ Fork the [examples/browser-agent](examples/browser-agent/) folder to deploy your
 
 ### Path 1 — Expose Cesium tools through WebMCP (Chrome 149+ experimental)
 
-The browser-agent example automatically registers all 61 browser-safe page tools plus 3 page-local resource tools when `document.modelContext` is available. Its built-in chat uses automatic toolset routing while keeping resource handles available for large GeoJSON/CZML inputs, and still offers explicit core, single-toolset, and all-tools modes:
+The browser-agent example automatically registers all 87 browser-safe page tools plus 3 page-local resource tools when `document.modelContext` is available. Its built-in chat uses automatic toolset routing while keeping resource handles available for large GeoJSON/CZML inputs, and still offers explicit core, single-toolset, and all-tools modes:
 
 ```bash
 npm run build -w packages/cesium-mcp-bridge
@@ -230,9 +230,11 @@ MCP client config:
 }
 ```
 
-## 62 Available Command Tools
+## 88 Available Command Tools
 
-Tools are organized into **12 toolsets**. Default mode enables 4 core toolsets (30 tools). Set `CESIUM_TOOLSETS=all` for everything, or let the AI discover and activate toolsets dynamically at runtime.
+[CesiumJS 1.148.1 integration](docs/guide/cesium-1-148.md)
+
+Tools are organized into **14 toolsets**. Default mode enables 4 core toolsets (31 tools). Set `CESIUM_TOOLSETS=all` for everything, or let the AI discover and activate toolsets dynamically at runtime.
 
 > **Canonical contracts**: Tool descriptions default to English; set `CESIUM_LOCALE=zh-CN` for Chinese. Titles, behavior annotations, localized descriptions, defaults, input validation, MCP output schemas, and structured results all come from the shared JSON Schemas in `cesium-mcp-contracts`. Text `content` remains available for older clients.
 
@@ -240,12 +242,14 @@ Tools are organized into **12 toolsets**. Default mode enables 4 core toolsets (
 |---------|-------|
 | **view** (default) | `flyTo`, `setView`, `getView`, `zoomToExtent`, `saveViewpoint`, `loadViewpoint`, `listViewpoints`, `exportScene` |
 | **entity** (default) | `addMarker`, `addLabel`, `addModel`, `addPolygon`, `addPolyline`, `updateEntity`, `removeEntity`, `batchAddEntities`, `queryEntities`, `getEntityProperties` |
-| **layer** (default) | `addGeoJsonLayer`, `addGeoJsonPrimitive`, `listLayers`, `removeLayer`, `clearAll`, `setLayerVisibility`, `updateLayerStyle`, `getLayerSchema`, `setBasemap` |
+| **layer** (default) | `addGeoJsonLayer`, `addGeoJsonPrimitive`, `listLayers`, `getSelectedTileFeature`, `removeLayer`, `clearAll`, `setLayerVisibility`, `updateLayerStyle`, `getLayerSchema`, `setBasemap` |
 | **interaction** (default) | `screenshot`, `highlight`, `measure` |
 | camera | `lookAtTransform`, `startOrbit`, `stopOrbit`, `setCameraOptions` |
 | entity-ext | `addBillboard`, `addBox`, `addCorridor`, `addCylinder`, `addEllipse`, `addRectangle`, `addWall` |
 | animation | `createAnimation`, `controlAnimation`, `removeAnimation`, `listAnimations`, `updateAnimationPath`, `trackEntity`, `controlClock`, `setGlobeLighting` |
-| tiles | `load3dTiles`, `load3dGaussianSplat`, `loadTerrain`, `loadImageryService`, `loadCzml`, `loadKml`, `setEdgeDisplayMode` |
+| tiles | `listFeatureLayers`, `setFeatureLayerVisibility`, `setGaussianSplatShader`, `load3dTiles`, `loadVectorTiles`, `load3dGaussianSplat`, `loadTerrain`, `loadImageryService`, `loadCzml`, `loadKml`, `setEdgeDisplayMode` |
+| bim | `getBimPropertyIndexStatus`, `listBimProperties`, `listBimPropertyValues`, `listBimRevisions`, `listBimChanges`, `visualizeBimChanges`, `getBimTree`, `getBimElementParents`, `queryBimElements`, `getBimElement`, `aggregateBimElements`, `focusBimElements`, `selectBimElements`, `filterBimElements`, `clearBimSelection`, `snapBimElement` |
+| geometry | `updateVectorCollection`, `setTilesetOptions`, `snapToGeometry`, `measureSnappedDistance`, `setClippingPolygons` |
 | trajectory | `playTrajectory` |
 | heatmap | `addHeatmap` |
 | scene | `setSceneOptions`, `setPostProcess`, `setIonToken` (Runtime only) |
@@ -271,8 +275,8 @@ npm run eval:model-tools
 npm run test:e2e:packed
 ```
 
-`test:contracts` is the focused parity gate for MCP Runtime metadata, WebMCP registration, Function Calling definitions, provider Schema portability, and the 60-tool Bridge Executor Registry. Run `test:schema-compat` directly for actionable OpenAI, Azure, VS Code MCP, and WebMCP Schema diagnostics.
-`test:routing` evaluates bilingual and multi-intent Browser Agent requests across all 12 toolsets, checking required-tool recall and the 20-tool automatic-routing budget.
+`test:contracts` is the focused parity gate for MCP Runtime metadata, WebMCP registration, Function Calling definitions, provider Schema portability, and the 86-tool Bridge Executor Registry. Run `test:schema-compat` directly for actionable OpenAI, Azure, VS Code MCP, and WebMCP Schema diagnostics.
+`test:routing` evaluates bilingual and multi-intent Browser Agent requests across all 14 toolsets, checking required-tool recall and the 23-tool automatic-routing budget.
 `test:model-tools` verifies the provider-neutral multi-turn scoring harness. `eval:model-tools` performs a no-network routing preflight by default; add an explicit provider and `--live` to measure real tool choice, argument validity, and required-tool completion. See [Model Tool Evaluation](docs/guide/model-tool-evaluation.md).
 `test:e2e:packed` builds npm tarballs, installs them in a clean temporary project, opens the real Cesium Viewer, and verifies a Runtime-WebSocket-Bridge command round trip.
 
@@ -282,8 +286,8 @@ Version format: `{CesiumMajor}.{CesiumMinor}.{MCPPatch}`
 
 | Segment | Meaning | Example |
 |---------|---------|--------|
-| `1.147` | Runtime/Bridge/Dev major.minor follows the verified CesiumJS `~1.147.0` baseline | `1.147.1` targets CesiumJS 1.147 |
-| `.x` | MCP patch — independent iterations for new tools, bug fixes, docs | `1.147.1` → `1.147.2` |
+| `1.148` | Runtime/Bridge/Dev major.minor follows the verified CesiumJS `~1.148.1` baseline | `1.148.1` targets CesiumJS 1.148 |
+| `.x` | MCP patch — independent iterations for new tools, bug fixes, docs | `1.148.1` → `1.148.2` |
 
 Official CesiumJS releases are reviewed before the compatibility baseline is bumped; the project does not automatically claim support for a newer release without Bridge verification.
 

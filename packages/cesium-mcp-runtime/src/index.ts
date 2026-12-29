@@ -576,8 +576,8 @@ function _getViewerHtml(token: string, requiresAuth: boolean): string {
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Cesium MCP Viewer</title>
-<script src="https://cesium.com/downloads/cesiumjs/releases/1.147/Build/Cesium/Cesium.js"></script>
-<link href="https://cesium.com/downloads/cesiumjs/releases/1.147/Build/Cesium/Widgets/widgets.css" rel="stylesheet">
+<script src="https://cesium.com/downloads/cesiumjs/releases/1.148.1/Build/Cesium/Cesium.js"></script>
+<link href="https://cesium.com/downloads/cesiumjs/releases/1.148.1/Build/Cesium/Widgets/widgets.css" rel="stylesheet">
 <script src="/bridge.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/cesium-mcp-bridge@latest/dist/cesium-mcp-bridge.browser.global.js';document.head.appendChild(s)"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
@@ -967,6 +967,15 @@ function bimHandler(name: string) {
     return { content: [{ type: 'text' as const, text: JSON.stringify(result) }] }
   }
 }
+_registerTool('getBimPropertyIndexStatus', 'Check whether ion has indexed the BIM properties', {}, {}, bimHandler('getBimPropertyIndexStatus'))
+_registerTool('listBimProperties', 'Discover indexed BIM property keys and types with cursor pagination', {}, {}, bimHandler('listBimProperties'))
+_registerTool('listBimPropertyValues', 'List distinct typed BIM property values using the exact key and type from listBimProperties', {}, {}, bimHandler('listBimPropertyValues'))
+_registerTool('listBimRevisions', 'List related ion BIM tileset revisions, newest first', {}, {}, bimHandler('listBimRevisions'))
+_registerTool('listBimChanges', 'Read one page of an existing ion change report. Repeat filter with nextPage as page', {}, {}, bimHandler('listBimChanges'))
+_registerTool('visualizeBimChanges', 'Highlight the complete ion report. Supply the matching pair of loaded revisions. Deleted on previous, inserted and updated on latest. Restore each with clearBimSelection', {}, {}, bimHandler('visualizeBimChanges'))
+_registerTool('listFeatureLayers', 'List discovered MVT source layers, 3D Tiles groups or named GeoJSON feature layers. Recheck after MVT tiles stream', {}, {}, bimHandler('listFeatureLayers'))
+_registerTool('setFeatureLayerVisibility', 'Show or hide a feature sublayer by unique name or zero-based index. Parent visibility stays independent', {}, {}, bimHandler('setFeatureLayerVisibility'))
+_registerTool('setGaussianSplatShader', 'Style a loaded splat with a preset custom shader. Classification requires feature ID 0. Use original to reset', {}, {}, bimHandler('setGaussianSplatShader'))
 _registerTool('queryBimElements', 'Query BIM elements', {}, {}, bimHandler('queryBimElements'))
 _registerTool('getBimElement', 'Get BIM element', {}, {}, bimHandler('getBimElement'))
 _registerTool('aggregateBimElements', 'Aggregate BIM elements', {}, {}, bimHandler('aggregateBimElements'))
@@ -1592,6 +1601,12 @@ _registerTool(
     labelStyle: z.record(z.string(), z.unknown()).optional().describe('标注样式（font, fillColor, outlineColor, outlineWidth, scale 等）'),
     layerStyle: layerStyleSchema.optional().describe('Entity layer style. Thematic fields are GeoJSON-only and mutually exclusive.'),
     imageryStyle: imageryStyleSchema.optional().describe('Imagery layer visual style. Visibility is controlled by setLayerVisibility.'),
+    circleStyle: z.object({
+      reset: z.boolean().optional(), radius: z.number().min(0.01).max(256).optional(),
+      color: z.string().optional(), outlineColor: z.string().optional(), outlineWidth: z.number().min(0).max(64).optional(),
+      property: z.string().optional(), minimum: z.number().optional(), maximum: z.number().optional(),
+      threshold: z.number().optional(), aboveColor: z.string().optional(),
+    }).optional().describe('GeoJSON circles with numeric property filtering and threshold coloring'),
     primitiveStyle: primitiveStyleSchema.optional().describe('GeoJSON Primitive material style. Visibility is controlled by setLayerVisibility.'),
     tileStyle: z.object({
       color: z.string().optional().describe('3D Tiles 颜色表达式，如 "color(\'red\')" 或条件表达式'),
@@ -1660,7 +1675,10 @@ _registerTool(
   {
     id: z.string().optional().describe('图层ID'),
     name: z.string().optional().describe('图层名称'),
-    url: z.string().describe('高斯泼溅 tileset.json 的 URL'),
+    url: z.string().optional().describe('高斯泼溅 tileset.json 的 URL'),
+    ionAssetId: z.number().int().positive().optional(),
+    position: z.array(z.number()).min(2).max(3).optional(),
+    flyTo: z.boolean().optional(),
     maximumScreenSpaceError: z.number().optional().default(16).describe('最大屏幕空间误差（值越小越精细）'),
     show: z.boolean().optional().default(true).describe('是否显示'),
   },

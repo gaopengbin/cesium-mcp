@@ -10,9 +10,39 @@ export interface ApiDoc {
 
 export const CESIUM_API_DOCS: ApiDoc[] = [
   {
+    name: 'IonChangeDetectionService', category: 'class',
+    description: '读取已完成的 ion BIM 变更报告。报告 ID 与新旧模型资产 ID 分开，保留十进制字符串 ID。MCP 可用 listBimChanges 和 visualizeBimChanges。',
+    methods: ['fromAssetId(reportAssetId)', 'listChanges({filter})', 'listChanges({next})'],
+    example: `const service = await Cesium.IonChangeDetectionService.fromAssetId(REPORT_ID)
+const page = await service.listChanges({ filter: 'Updated' })
+if (page.next) console.log(await service.listChanges({ next: page.next }))`,
+  },
+  {
+    name: 'MVTDataProvider', category: 'class',
+    description: '按需加载 MVT 金字塔。featureLayers 随瓦片加载动态增加，每个源图层独立显隐。MCP 支持 listFeatureLayers 和 setFeatureLayerVisibility。',
+    properties: ['featureLayers', 'tileset'],
+    methods: ['fromUrl(template, options)'],
+  },
+  {
+    name: 'GeoJsonFeatureLayerProvider', category: 'class',
+    description: '将单个 GeoJSON 数据源包装成原生要素图层。MCP addGeoJsonPrimitive 可指定 featureLayerName。渲染适配只在 1.148.1 验证。',
+    properties: ['featureLayers'], methods: ['fromGeoJson(data, options)', 'fromUrl(url, options)'],
+  },
+  {
+    name: 'CircleVectorPrimitive', category: 'class',
+    description: '使用 VectorPrimitive 绘制共享点集合，按属性设置半径、颜色和过滤条件。MCP 使用 updateLayerStyle 的 circleStyle。',
+    properties: ['collection', 'color', 'radius', 'outlineColor', 'outlineWidth', 'filter'],
+    methods: ['makeStyleDirty()', 'destroy()'],
+  },
+  {
+    name: 'CustomShader', category: 'class',
+    description: '1.148 开始支持 Gaussian Splat 自定义片元着色。setGaussianSplatShader 提供高度、染色和分类模式，分类需 FEATURE_ID_0。',
+    methods: ['setUniform(name, value)', 'destroy()'],
+  },
+  {
     name: 'IonAssetElementService', category: 'class',
-    description: 'CesiumJS 1.147 实验性 BIM/CAD 构件服务，支持过滤、游标分页、全模型工程量聚合和模型树。构件 ID 保留十进制字符串，属性单位保持源单位。',
-    methods: ['fromAssetId(assetId, options)', 'listElements({filter, top, continuationToken})', 'getElement(elementId)', 'aggregate({propertyKeys, filter})', 'getElementTreeChildren({nodeKey})', 'getElementTreeParents(elementId)', 'getBoundingSphere(element)'],
+    description: 'CesiumJS 1.148.1 BIM/CAD 构件服务，支持索引、属性与值枚举、批量查询、全模型工程量聚合和模型树。构件 ID 保留十进制字符串，属性单位保持源单位。',
+    methods: ['fromAssetId(assetId, options)', 'listElements({filter, top, continuationToken, includeProperties})', 'listProperties(options)', 'listPropertyValues({propertyKey, type})', 'getPropertyIndexStatus()', 'getElement(elementId)', 'aggregate({propertyKeys, filter})', 'getElementTreeChildren({nodeKey})', 'getElementTreeParents(elementId)', 'getBoundingSphere(element)'],
     example: `const service = Cesium.IonAssetElementService.fromAssetId(YOUR_ASSET_ID)
 const page = await service.listElements({ top: 50, filter: { 'IFC Class Name': 'ifcwall' } })
 const quantities = await service.aggregate({ propertyKeys: ['Quantity.Net Volume'] })
@@ -157,9 +187,9 @@ viewer.imageryLayers.addImageryProvider(provider)`,
   {
     name: 'Cesium3DTileset',
     category: 'class',
-    description: '加载和渲染 3D Tiles 数据集（建筑模型、点云等）。',
+    description: 'fromUrl 加载 3D Tiles 1.x 和 2.0（.tileset.gltf），vectorGeoJson 可渲染填充面。fromGltf 已弃用。',
     ctor: 'await Cesium.Cesium3DTileset.fromUrl(url, options)',
-    properties: ['root', 'boundingSphere', 'maximumScreenSpaceError', 'show', 'style'],
+    properties: ['root', 'boundingSphere', 'maximumScreenSpaceError', 'show', 'style', 'featureLayers', 'vectorGeoJson', 'customShader'],
     methods: ['makeStyleDirty()', 'destroy()'],
     example: `const tileset = await Cesium.Cesium3DTileset.fromUrl(
   'https://assets.cesium.com/xxx/tileset.json',

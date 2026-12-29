@@ -31,6 +31,22 @@ describe('browser-agent tool router', () => {
       expect(selection.tools.length).toBeLessThanOrEqual(router.MAX_AUTO_TOOLS)
     }
   })
+  it('routes voxel, point and change requests to the right contracts', () => {
+    for (const [prompt, name] of [
+      ['加载体素并查询字段', 'getLayerSchema'],
+      ['load a voxel volume', 'load3dTiles'],
+      ['按人口筛选圆点', 'updateLayerStyle'],
+      ['Read the change report for these revisions', 'listBimChanges'],
+    ]) {
+      const selection = router.resolveToolSelection(prompt, 'auto', contracts)
+      expect(selection.tools.map((tool: any) => tool.name)).toContain(name)
+    }
+  })
+  it('keeps revision loading and BIM comparison together', () => {
+    const selection = router.resolveToolSelection('查看 BIM 变更报告', 'auto', contracts)
+    expect(selection.tools.map((tool: any) => tool.name)).toEqual(expect.arrayContaining(['load3dTiles', 'visualizeBimChanges', 'listBimProperties', 'listLayers']))
+    expect(selection.tools.length).toBeLessThanOrEqual(router.MAX_AUTO_TOOLS)
+  })
   it('routes Chinese and English 3D data requests to the tiles bundle', () => {
     for (const prompt of [
       '加载这个 tileset：http://localhost/data/tileset.json',
@@ -40,7 +56,7 @@ describe('browser-agent tool router', () => {
 
       expect(selection.toolsetNames).toEqual(['tiles', 'view', 'interaction', 'geolocation'])
       expect(selection.tools.map((tool: any) => tool.name)).toContain('load3dTiles')
-      expect(selection.tools).toHaveLength(20)
+      expect(selection.tools).toHaveLength(23)
     }
   })
 
@@ -61,19 +77,19 @@ describe('browser-agent tool router', () => {
       contracts,
     )
 
-    expect(selection.toolsetNames).toEqual(['layer', 'interaction', 'view'])
+    expect(selection.toolsetNames).toEqual(['layer', 'interaction', 'view', 'geolocation'])
     expect(selection.tools.map((tool: any) => tool.name)).toEqual(expect.arrayContaining([
       'addGeoJsonLayer',
       'highlight',
     ]))
-    expect(selection.tools).toHaveLength(router.MAX_AUTO_TOOLS)
+    expect(selection.tools).toHaveLength(22)
   })
 
   it('falls back to core tools and supports explicit toolset or full selection', () => {
     expect(router.resolveToolSelection('你好', 'auto', contracts).tools).toHaveLength(15)
     expect(router.resolveToolSelection('', 'core', contracts).tools).toHaveLength(15)
-    expect(router.resolveToolSelection('', 'toolset:tiles', contracts).tools).toHaveLength(8)
-    expect(router.resolveToolSelection('', 'all', contracts).tools).toHaveLength(78)
+    expect(router.resolveToolSelection('', 'toolset:tiles', contracts).tools).toHaveLength(11)
+    expect(router.resolveToolSelection('', 'all', contracts).tools).toHaveLength(87)
   })
 
   it('rewrites only allowlisted HTTP assets through the same-origin proxy', () => {

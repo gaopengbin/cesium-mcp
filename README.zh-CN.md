@@ -129,7 +129,7 @@ flowchart LR
   style core fill:#1e293b,stroke:#12B76A,color:#e2e8f0
 ```
 
-bridge 保持为执行核心，工具契约和协议适配层分别独立。四种驱动方最终都调用同一个 Cesium 命令层，按场景选一种即可。在支持 WebMCP 的浏览器中，`cesium-mcp-webmcp` 可通过 `document.modelContext` 按 12 个工具集暴露 61 个浏览器安全命令，无需增加 MCP 传输层或后端服务器。
+bridge 保持为执行核心，工具契约和协议适配层分别独立。四种驱动方最终都调用同一个 Cesium 命令层，按场景选一种即可。在支持 WebMCP 的浏览器中，`cesium-mcp-webmcp` 可通过 `document.modelContext` 按 14 个工具集暴露 87 个浏览器安全命令，无需增加 MCP 传输层或后端服务器。
 
 ### 与 CesiumGS 官方 AI 生态的关系
 
@@ -156,7 +156,7 @@ Fork [examples/browser-agent](examples/browser-agent/) 部署你自己的。
 
 ### 路径 1 — 通过 WebMCP 暴露 Cesium 工具（Chrome 149+ 实验功能）
 
-browser-agent 示例检测到 `document.modelContext` 时，会自动注册全部 61 个浏览器安全页面工具和 3 个页面级资源工具；内置聊天继续按工具集自动调度，同时始终保留用于大型 GeoJSON/CZML 的资源句柄，并提供核心、单工具集和全部工具模式：
+browser-agent 示例检测到 `document.modelContext` 时，会自动注册全部 87 个浏览器安全页面工具和 3 个页面级资源工具；内置聊天继续按工具集自动调度，同时始终保留用于大型 GeoJSON/CZML 的资源句柄，并提供核心、单工具集和全部工具模式：
 
 ```bash
 npm run build -w packages/cesium-mcp-bridge
@@ -232,9 +232,11 @@ MCP 客户端配置：
 }
 ```
 
-## 62 个可用命令工具
+## 88 个可用命令工具
 
-工具按 **12 个工具集** 组织。默认启用 4 个核心工具集（30 个命令工具）。设置 `CESIUM_TOOLSETS=all` 启用全部，或由 AI 在运行时动态按需发现和激活。
+[CesiumJS 1.148.1 接入说明](docs/zh-CN/guide/cesium-1-148.md)
+
+工具按 **14 个工具集** 组织。默认启用 4 个核心工具集（31 个命令工具）。设置 `CESIUM_TOOLSETS=all` 启用全部，或由 AI 在运行时动态按需发现和激活。
 
 > **单一工具契约**：工具描述默认英文，设置 `CESIUM_LOCALE=zh-CN` 切换中文。标题、行为标注、多语言描述、默认值、输入校验、MCP 输出 Schema 和结构化结果都来自 `cesium-mcp-contracts` 中共享的 JSON Schema；旧客户端仍可读取文本 `content`。
 
@@ -242,12 +244,14 @@ MCP 客户端配置：
 |--------|------|
 | **view** (默认) | `flyTo`, `setView`, `getView`, `zoomToExtent`, `saveViewpoint`, `loadViewpoint`, `listViewpoints`, `exportScene` |
 | **entity** (默认) | `addMarker`, `addLabel`, `addModel`, `addPolygon`, `addPolyline`, `updateEntity`, `removeEntity`, `batchAddEntities`, `queryEntities`, `getEntityProperties` |
-| **layer** (默认) | `addGeoJsonLayer`, `addGeoJsonPrimitive`, `listLayers`, `removeLayer`, `clearAll`, `setLayerVisibility`, `updateLayerStyle`, `getLayerSchema`, `setBasemap` |
+| **layer** (默认) | `addGeoJsonLayer`, `addGeoJsonPrimitive`, `listLayers`, `getSelectedTileFeature`, `removeLayer`, `clearAll`, `setLayerVisibility`, `updateLayerStyle`, `getLayerSchema`, `setBasemap` |
 | **interaction** (默认) | `screenshot`, `highlight`, `measure` |
 | camera | `lookAtTransform`, `startOrbit`, `stopOrbit`, `setCameraOptions` |
 | entity-ext | `addBillboard`, `addBox`, `addCorridor`, `addCylinder`, `addEllipse`, `addRectangle`, `addWall` |
 | animation | `createAnimation`, `controlAnimation`, `removeAnimation`, `listAnimations`, `updateAnimationPath`, `trackEntity`, `controlClock`, `setGlobeLighting` |
-| tiles | `load3dTiles`, `load3dGaussianSplat`, `loadTerrain`, `loadImageryService`, `loadCzml`, `loadKml`, `setEdgeDisplayMode` |
+| tiles | `listFeatureLayers`, `setFeatureLayerVisibility`, `setGaussianSplatShader`, `load3dTiles`, `loadVectorTiles`, `load3dGaussianSplat`, `loadTerrain`, `loadImageryService`, `loadCzml`, `loadKml`, `setEdgeDisplayMode` |
+| bim | `getBimPropertyIndexStatus`, `listBimProperties`, `listBimPropertyValues`, `listBimRevisions`, `listBimChanges`, `visualizeBimChanges`, `getBimTree`, `getBimElementParents`, `queryBimElements`, `getBimElement`, `aggregateBimElements`, `focusBimElements`, `selectBimElements`, `filterBimElements`, `clearBimSelection`, `snapBimElement` |
+| geometry | `updateVectorCollection`, `setTilesetOptions`, `snapToGeometry`, `measureSnappedDistance`, `setClippingPolygons` |
 | trajectory | `playTrajectory` |
 | heatmap | `addHeatmap` |
 | scene | `setSceneOptions`, `setPostProcess`, `setIonToken`（仅 Runtime） |
@@ -272,7 +276,7 @@ npm run test:e2e:packed
 ```
 
 `test:contracts` 会检查 MCP Runtime、WebMCP、Function Calling、Provider Schema 兼容性和 Bridge Executor 是否保持一致；`test:schema-compat` 可单独输出 OpenAI、Azure、VS Code MCP 与 WebMCP 的准确 Schema 问题路径。
-`test:routing` 使用中英文及跨领域请求评测全部 12 个工具集，检查必需工具召回率和自动路由的 20 工具预算。
+`test:routing` 使用中英文及跨领域请求评测全部 14 个工具集，检查必需工具召回率和自动路由的 23 工具预算。
 `test:e2e:packed` 会生成 npm tarball、安装到全新的临时项目、打开真实 Cesium Viewer，并验证 Runtime、WebSocket 与 Bridge 的命令往返。
 
 ## 版本策略
@@ -281,8 +285,8 @@ npm run test:e2e:packed
 
 | 版本段 | 含义 | 示例 |
 |--------|------|------|
-| `1.147` | Runtime/Bridge/Dev 的主次版本跟随已验证的 CesiumJS `~1.147.0` 基线 | `1.147.1` 对应 CesiumJS 1.147 |
-| `.x` | MCP 补丁号 — 独立迭代，用于新增工具、缺陷修复、文档更新 | `1.147.1` → `1.147.2` |
+| `1.148` | Runtime/Bridge/Dev 的主次版本跟随已验证的 CesiumJS `~1.148.1` 基线 | `1.148.1` 对应 CesiumJS 1.148 |
+| `.x` | MCP 补丁号 — 独立迭代，用于新增工具、缺陷修复、文档更新 | `1.148.1` → `1.148.2` |
 
 CesiumJS 官方发布新版本后，项目会先核对 Bridge API 和契约行为，再决定是否提升兼容基线，不会未经验证自动跟随最新版。
 

@@ -89,6 +89,8 @@ try {
         const location = bimElements[0].location.center
         assert.ok(Math.abs(body.testPoint.longitude - location.longitude) < .00001)
         data = { heat: 1, geomType: 2, snapPoint: location, hitPoint: location }
+      } else if (url.pathname.endsWith('/elements/properties')) {
+        data = { items: [{ propertyKey: 'Quantity.Net Volume', type: 'number' }], total: 1 }
       } else if (url.pathname.endsWith('/elements/aggregate')) {
         assert.deepEqual(JSON.parse(url.searchParams.get('aggregations')), ['Quantity.Net Volume'])
         const values = selected.map(element => element.properties['Quantity.Net Volume'].value)
@@ -102,7 +104,7 @@ try {
   })
   await page.goto(origin)
   report.renderer = await page.evaluate(() => Cesium.VERSION)
-  assert.match(report.renderer, /^1\.147(?:\.0)?$/)
+  assert.equal(report.renderer, '1.148.1')
   await page.waitForFunction(() => window.ws?.readyState === 1)
   client = new Client({ name: 'bim-local-integration', version: '1.0.0' })
   await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${httpPort}/mcp`)))
@@ -179,7 +181,7 @@ try {
   await call('setTilesetOptions', { layerId: 'qa-bim', cacheBytes: 0, maximumCacheOverflowBytes: 0 })
   await page.waitForTimeout(500)
   assert.equal(await page.evaluate(() => window.visibleUnloads), 0)
-  report.checks.push('Cesium 1.147: native scene snapping and 3D measurement, model tree/lineage, official IonSnapService HTTP contract, vector blend/cache/lighting options')
+  report.checks.push('Cesium 1.148.1: native scene snapping and 3D measurement, model tree/lineage, official IonSnapService HTTP contract, vector blend/cache/lighting options')
   const picked = await call('getSelectedTileFeature')
   assert.equal(picked.feature.properties.element, bimIds[0])
   assert.equal((await call('getBimElement', { layerId: picked.feature.layerId, elementId: picked.feature.properties.element })).id, bimIds[0])
@@ -193,17 +195,21 @@ try {
   assert.deepEqual((await featureState())[0].color, [1, 1, 1])
   const web = await page.evaluate(async () => {
     const tools = CesiumMcpWebMcp.buildCesiumWebMcpTools(b, { toolsets: 'bim' })
-    return tools.find(tool => tool.name === 'aggregateBimElements').execute({ layerId: 'qa-bim', propertyKeys: ['Quantity.Net Volume'] })
+    return {
+      properties: await tools.find(tool => tool.name === 'listBimProperties').execute({ layerId: 'qa-bim' }),
+      sum: await tools.find(tool => tool.name === 'aggregateBimElements').execute({ layerId: 'qa-bim', propertyKeys: ['Quantity.Net Volume'] }),
+    }
   })
-  assert.equal(web.data.aggregations[0].sum, 30)
+  assert.equal(web.sum.data.aggregations[0].sum, 30)
+  assert.equal(web.properties.data.items[0].propertyKey, 'Quantity.Net Volume')
   const sdk = await page.evaluate(async () => {
     const service = new Cesium.IonAssetElementService({ assetId: 42, resource: new Cesium.Resource({ url: 'https://api.cesium.com/v1/assets/42/', headers: { Authorization: 'Bearer synthetic-local-only' } }) })
     const sum = await service.aggregate({ propertyKeys: ['Quantity.Net Volume'] })
     const tree = await service.getElementTreeChildren()
-    return { sum: sum.aggregations[0].sum, treeKey: tree.nodes[0].key }
+    return { sum: sum.aggregations[0].sum, treeKey: tree.nodes[0].key, keys: (await service.listProperties()).items }
   })
-  assert.deepEqual(sdk, { sum: 30, treeKey: 'model-key' })
-  report.checks.push('Server-side filter → actual feature visibility, clear → original colors/visibility, and WebMCP aggregate parity')
+  assert.deepEqual(sdk, { sum: 30, treeKey: 'model-key', keys: web.properties.data.items })
+  report.checks.push('Server-side filter → actual feature visibility, clear → original colors/visibility, and WebMCP property discovery and aggregate parity')
   await call('addGeoJsonPrimitive', { id: 'qa-buffers', flyTo: false, allowPicking: true, blendOption: 'opaque', pickMetadata: { tag: 'native-pickObject' }, data: { type: 'FeatureCollection', features: [{ type: 'Feature', properties: { name: 'QA batch line' }, geometry: { type: 'LineString', coordinates: [[116.4, 39.9, 100], [116.401, 39.901, 100]] } }] } })
   const updated = await call('updateVectorCollection', { layerId: 'qa-buffers', collection: 'polylines', primitiveOffset: 0, primitiveCount: 1, positions: [[116.4, 39.9, 110], [116.401, 39.901, 110]], blendOption: 'translucent' })
   assert.equal(updated.updatedPrimitives, 1)

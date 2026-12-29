@@ -1,5 +1,5 @@
 (function attachCesiumToolRouter(global) {
-  const MAX_AUTO_TOOLS = 21
+  const MAX_AUTO_TOOLS = 23
 
   const routes = [
     {
@@ -9,12 +9,12 @@
     },
     {
       name: 'bim',
-      pattern: /\b(bim|cad|ifc|imodel|rebar|quantities|quantity|elements?)\b|构件|工程量|钢筋|混凝土体积/i,
+      pattern: /\b(bim|cad|ifc|imodel|rebar|quantities|quantity|elements?|change reports?|revisions?)\b|变更报告|模型版本|版本对比|构件|工程量|钢筋|混凝土体积/i,
       toolsets: ['bim', 'tiles', 'layer'],
     },
     {
       name: 'vector',
-      pattern: /\b(mvt|vector\s*tiles?|river\s*tiles?)\b|矢量瓦片|河流瓦片/i,
+      pattern: /\b(mvt|voxels?|vector\s*tiles?|river\s*tiles?)\b|体素|矢量瓦片|河流瓦片|子图层|要素图层|feature layers?/i,
       toolsets: ['tiles', 'layer', 'view'],
     },
     {
@@ -39,7 +39,7 @@
     },
     {
       name: 'layer',
-      pattern: /\b(geojson|data\s*layer|layers?|basemap|primitive|choropleth)\b|图层|底图|专题图|分级设色/i,
+      pattern: /\b(geojson|data\s*layer|layers?|basemap|primitive|choropleth)\b|圆点|图层|底图|专题图|分级设色/i,
       toolsets: ['layer', 'view', 'geolocation'],
     },
     {
@@ -96,7 +96,12 @@
       const toolset = contracts.cesiumBrowserToolsets[toolsetName]
       if (!toolset) continue
 
-      const additions = toolset.tools.filter(tool => !selected.has(tool.name))
+      let additions = toolset.tools.filter(tool => !selected.has(tool.name))
+      // Keep the model loader and selection context available beside the full BIM toolset.
+      if (limit !== Infinity && includedToolsets.includes('bim')) {
+        if (toolsetName === 'tiles') additions = additions.filter(tool => tool.name === 'load3dTiles')
+        if (toolsetName === 'layer') additions = additions.filter(tool => ['listLayers', 'getSelectedTileFeature', 'setLayerVisibility', 'removeLayer'].includes(tool.name))
+      }
       if (selected.size + additions.length > limit) continue
 
       additions.forEach(tool => selected.set(tool.name, tool))
